@@ -1,0 +1,98 @@
+# Campus Circle
+
+A small social media app for students: posts with images, a feed, comments, likes, follows and notifications.
+CSC3074 Cloud Computing, Final Group Project, Group 8.
+
+- **Backend:** Node.js 22 or later, Express 5, EJS (Embedded JavaScript) templates with Bootstrap
+- **Database:** MySQL 8.4 LTS (Amazon RDS, the Relational Database Service, in production). Not 8.0: RDS charges extra "Extended Support" fees for 8.0 since August 2026.
+- **Images:** Amazon S3 (Simple Storage Service), private bucket, pre-signed links
+- **Settings and secrets:** AWS Systems Manager Parameter Store on EC2 (Elastic Compute Cloud), a local `.env` file on a laptop
+
+## Run it on your laptop
+
+1. Install **Node.js 24 LTS** (Long Term Support), **MySQL Community Server 8.4 LTS** and **Git**.
+2. Open MySQL as root and create a database user for the app:
+   ```sql
+   CREATE USER 'cc_app'@'localhost' IDENTIFIED BY 'pick-a-password';
+   GRANT ALL ON campus_circle.* TO 'cc_app'@'localhost';
+   GRANT CREATE ON *.* TO 'cc_app'@'localhost';
+   ```
+3. In this folder:
+   ```bash
+   npm install
+   copy .env.example .env        # macOS/Linux: cp .env.example .env
+   ```
+   Then edit `.env` and set `DB_PASSWORD` to the password from step 2.
+4. Create the tables and load the demo data:
+   ```bash
+   npm run db:migrate
+   npm run db:seed
+   ```
+5. Start the app with `npm run dev` (restarts when you save a file), then open <http://localhost:3000> and <http://localhost:3000/health>.
+
+Demo logins after seeding (same password for all, printed by `db:seed`):
+`admin@campuscircle.test` (admin), `aisha@campuscircle.test`, `ben@campuscircle.test`.
+
+## Project layout
+
+| Path | What it is |
+| --- | --- |
+| `src/server.js` | Starts the app, opens the database pool, shuts down cleanly on SIGTERM |
+| `src/app.js` | Express setup, routes, 404 and error pages |
+| `src/config.js` | Reads settings from `.env` (laptop) or Parameter Store (EC2) |
+| `src/db.js` | MySQL connection pool; TLS to RDS using `certs/rds-global-bundle.pem` |
+| `src/routes/health.js` | `GET /health` for the load balancer |
+| `src/views/` | EJS pages |
+| `db/schema.sql` | The 7 tables, indexes and foreign keys |
+| `scripts/migrate.js` | Creates the database and applies the schema (safe to re-run) |
+| `scripts/seed.js` | Loads demo users, posts, follows and notifications |
+| `certs/rds-global-bundle.pem` | Amazon's public certificate bundle for verifying RDS TLS (Transport Layer Security) |
+
+## Contract with the infrastructure (for the Cloud Architect)
+
+These are the fixed points the network, security groups, IAM (Identity and Access Management) role, launch template and load balancer rely on. Change them only together.
+
+| Item | Value |
+| --- | --- |
+| Region | `ap-southeast-1` |
+| App port | `3000` (sg-web allows 3000 from sg-alb only) |
+| Health check | `GET /health` returns HTTP 200 and JSON. It does **not** touch the database. |
+| Settings source on EC2 | Environment variable `CONFIG_SOURCE=ssm` |
+| Database TLS | On by default when `CONFIG_SOURCE=ssm` |
+
+**Parameter Store names** (all under `/campus-circle/`):
+
+| Name | Type | Example |
+| --- | --- | --- |
+| `/campus-circle/db/host` | String | RDS endpoint, e.g. `campus-circle-db.xxxx.ap-southeast-1.rds.amazonaws.com` |
+| `/campus-circle/db/port` | String (optional) | `3306` |
+| `/campus-circle/db/name` | String | `campus_circle` |
+| `/campus-circle/db/user` | String | database user |
+| `/campus-circle/db/password` | SecureString | database password |
+| `/campus-circle/s3/bucket` | String | `campus-circle-media-<team-id>` |
+| `/campus-circle/session/secret` | SecureString | long random string for signing login cookies |
+
+**What the instance role must allow the app to do:**
+
+- `ssm:GetParameter` on `arn:aws:ssm:ap-southeast-1:<account-id>:parameter/campus-circle/*`
+- `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` on `arn:aws:s3:::<bucket>/*`
+
+**Start-up on an instance** (for the launch template user-data):
+
+```bash
+# Amazon Linux 2023 packages: nodejs24, nodejs24-npm, git (Node.js 20 is end-of-life)
+cd /opt/campus-circle            # cloned at the tagged release, e.g. v1.0.0
+npm ci --omit=dev
+CONFIG_SOURCE=ssm AWS_REGION=ap-southeast-1 pm2 start src/server.js --name campus-circle
+```
+
+**Loading the schema into RDS:** RDS sits in private subnets, so run this from an instance inside the VPC (Virtual Private Cloud), for example through Session Manager:
+
+```bash
+CONFIG_SOURCE=ssm npm run db:migrate
+CONFIG_SOURCE=ssm SEED_PASSWORD='<choose one>' npm run db:seed
+```
+
+## AI use
+
+Parts of this code were drafted with an AI assistant (Claude, by Anthropic) and then reviewed, tested and changed by the team. This is disclosed in the final report as the brief requires.

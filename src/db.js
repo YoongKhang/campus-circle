@@ -1,0 +1,71 @@
+'use strict';
+
+/**
+ * MySQL connection pool (works with local MySQL 8 and Amazon RDS for MySQL).
+ *
+ * Always pass user input as parameters (the `?` placeholders) and never build
+ * SQL by joining strings. mysql2 escapes parameters, which blocks SQL injection.
+ */
+const fs = require('fs');
+const path = require('path');
+const mysql = require('mysql2/promise');
+
+const RDS_CA_BUNDLE = path.join(__dirname, '..', 'certs', 'rds-global-bundle.pem');
+
+let pool = null;
+
+function sslOptions(enabled) {
+  if (!enabled) return undefined;
+  // Verify the RDS server certificate against Amazon's published CA bundle.
+  return { ca: fs.readFileSync(RDS_CA_BUNDLE), rejectUnauthorized: true };
+}
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
+
+function connectionOptions(dbConfig, { withDatabase = true } = {}) {
+  return {
+    host: dbConfig.host,
+    port: dbConfig.port,
+    user: dbConfig.user,
+    password: dbConfig.password,
+    database: withDatabase ? dbConfig.database : undefined,
+    ssl: sslOptions(dbConfig.ssl),
+    // MySQL 8.4 logs users in with caching_sha2_password. Without TLS the
+    // client must fetch the server's RSA public key, which mysql2 refuses by
+    // default because someone on the network could swap the key. That risk
+    // does not exist for a database on this same computer, so allow it only
+    // for a local database without TLS. RDS always uses TLS, so it never needs this.
+    allowPublicKeyRetrieval: !dbConfig.ssl && LOCAL_HOSTS.has(String(dbConfig.host).toLowerCase()),
+    charset: 'utf8mb4',
+    timezone: 'Z', // store and read DATETIME values as UTC
+  };
+}
+
+function initPool(dbConfig) {
+  pool = mysql.createPool({
+    ...connectionOptions(dbConfig),
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0,
+    enableKeepAlive: true,
+  });
+  return pool;
+}
+
+function getPool() {
+  if (!pool) throw new Error('Database pool not initialised; call initPool() first');
+  return pool;
+}
+
+/** Runs a parameterised query and returns the rows (or the result for writes). */
+async function query(sql, params = []) {
+  const [rows] = await getPool().query(sql, params);
+  return rows;
+}
+
+async function closePool() {
+  if (pool) await pool.end();
+  pool = null;
+}
+
+module.exports = { initPool, getPool, query, closePool, connectionOptions };
