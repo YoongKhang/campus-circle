@@ -1,0 +1,13 @@
+<%#
+  One line icon. Pass its name as "icon". The words beside it carry the meaning,
+  so aria-hidden tells screen readers to skip the picture.
+%>
+<%
+  const shapes = {
+    home: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z',
+    shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+    logout: 'M10 4H4v16h6M9 12h11M16 8l4 4-4 4',
+    alert: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16.5v.01',
+  };
+%>
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="<%= shapes[icon] %>"/></svg>

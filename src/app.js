@@ -38,6 +38,13 @@ function createApp(config) {
   // Health checks come first, so they never need a session or the database.
   app.use(healthRoutes);
 
+  // Stylesheets, the font and the icon come before sessions for the same reason:
+  // loading them must not query the database.
+  // Files in vendor/ have their version in the name, so browsers may keep them.
+  const publicDir = path.join(__dirname, 'public');
+  app.use('/vendor', express.static(path.join(publicDir, 'vendor'), { maxAge: '30d', immutable: true }));
+  app.use(express.static(publicDir));
+
   app.use(sameOrigin);
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
   app.use(createSessionMiddleware(config.sessionSecret));

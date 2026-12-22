@@ -1,0 +1,616 @@
+/*
+  Campus Circle styles. Loaded after Bootstrap, so these rules win.
+
+  1. Design tokens    2. Base       3. Buttons and links
+  4. Forms            5. Messages   6. Header and navigation
+  7. Page layouts     8. Cards      9. Footer
+*/
+
+/* One file holds every weight from 200 to 800. "swap" shows a system font until it arrives. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/vendor/plus-jakarta-sans-5.3.1.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+/* 1. Design tokens ---------------------------------------------------------- */
+/* Every colour is named here once. The rules below use only the names. */
+:root {
+  --cc-rose: #e11d48; /* brand, likes, unread counts */
+  --cc-rose-soft: #fb7185; /* decoration only: too light for text */
+  --cc-blue: #2563eb; /* main buttons, links, focus outline */
+  --cc-blue-dark: #1d4ed8; /* the same, when hovered */
+  --cc-page: #fff1f2;
+  --cc-card: #ffffff;
+  --cc-quiet: #f0ecf2; /* neutral messages */
+  --cc-border: #fecdd3;
+  --cc-field-border: #64748b; /* darker, so the edge of an input is easy to see */
+  --cc-ink: #0f172a;
+  --cc-ink-soft: #475569;
+  --cc-error: #dc2626; /* use on white only */
+
+  --cc-radius: 16px;
+  --cc-radius-field: 12px;
+  --cc-control-height: 44px; /* comfortable to tap */
+  --cc-bar-height: 64px; /* bottom navigation on phones */
+
+  /* Hand our choices to Bootstrap through its own variables. */
+  --bs-body-font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bs-body-color: var(--cc-ink);
+  --bs-body-bg: var(--cc-page);
+  --bs-link-color-rgb: 37, 99, 235;
+  --bs-link-hover-color-rgb: 29, 78, 216;
+}
+
+/* 2. Base ------------------------------------------------------------------- */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh; /* phones: the height without the browser's own bars */
+}
+
+h1,
+h2,
+.headline {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere; /* a 30-letter username must not widen the page */
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: 2rem;
+  margin-bottom: 16px;
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cc-blue);
+  outline-offset: 2px;
+}
+
+.icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Hidden until a keyboard user presses Tab. */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 20;
+  padding: 12px 16px;
+  border-radius: var(--cc-radius-field);
+  background: var(--cc-card);
+}
+
+.skip-link:focus {
+  top: 8px;
+}
+
+/* 3. Buttons and links ------------------------------------------------------ */
+.btn {
+  --bs-btn-padding-x: 24px;
+  --bs-btn-font-weight: 700;
+  --bs-btn-border-width: 2px;
+  --bs-btn-border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--cc-control-height);
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--cc-blue);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--cc-blue);
+  --bs-btn-border-color: var(--cc-blue);
+  --bs-btn-hover-bg: var(--cc-blue-dark);
+  --bs-btn-hover-border-color: var(--cc-blue-dark);
+  --bs-btn-active-bg: var(--cc-ink);
+  --bs-btn-active-border-color: var(--cc-ink);
+}
+
+/* The second choice beside a main button. */
+.btn-outline-primary {
+  --bs-btn-color: var(--cc-blue);
+  --bs-btn-border-color: var(--cc-blue);
+  --bs-btn-hover-bg: var(--cc-blue);
+  --bs-btn-hover-border-color: var(--cc-blue);
+  --bs-btn-active-bg: var(--cc-blue-dark);
+  --bs-btn-active-border-color: var(--cc-blue-dark);
+}
+
+/* Delete. */
+.btn-outline-danger {
+  --bs-btn-color: var(--cc-error);
+  --bs-btn-border-color: var(--cc-error);
+  --bs-btn-hover-bg: var(--cc-error);
+  --bs-btn-hover-border-color: var(--cc-error);
+  --bs-btn-active-bg: var(--cc-error);
+  --bs-btn-active-border-color: var(--cc-error);
+}
+
+/* For the solid rose block, where a blue button would be hard to see. */
+.btn-on-rose {
+  --bs-btn-color: var(--cc-ink);
+  --bs-btn-bg: var(--cc-card);
+  --bs-btn-border-color: var(--cc-card);
+  --bs-btn-hover-color: var(--cc-ink);
+  --bs-btn-hover-bg: var(--cc-page);
+  --bs-btn-hover-border-color: var(--cc-page);
+  --bs-btn-active-bg: var(--cc-border);
+}
+
+.btn-on-rose-outline {
+  --bs-btn-color: #ffffff;
+  --bs-btn-border-color: #ffffff;
+  --bs-btn-hover-color: var(--cc-ink);
+  --bs-btn-hover-bg: var(--cc-card);
+  --bs-btn-hover-border-color: var(--cc-card);
+  --bs-btn-active-bg: var(--cc-border);
+}
+
+/* 4. Forms ------------------------------------------------------------------ */
+.form-label {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.form-control {
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1px solid var(--cc-field-border);
+  border-radius: var(--cc-radius-field);
+}
+
+/* Bootstrap would give inputs the pink of the page. White keeps errors readable. */
+.form-control,
+.form-control:focus {
+  background-color: var(--cc-card);
+  color: var(--cc-ink);
+}
+
+.form-control:focus {
+  border-color: var(--cc-blue);
+  outline: 3px solid var(--cc-blue);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+.form-text {
+  color: var(--cc-ink-soft);
+  font-size: 0.875rem;
+}
+
+.form-control.is-invalid {
+  border: 2px solid var(--cc-error);
+  background-image: none; /* our own icon sits beside the message instead */
+  padding-right: 16px;
+}
+
+.form-control.is-invalid:focus {
+  border-color: var(--cc-error);
+  box-shadow: none;
+}
+
+/* Shown by Bootstrap only when the input before it is marked is-invalid. */
+.is-invalid ~ .invalid-feedback {
+  display: flex;
+  gap: 8px;
+  color: var(--cc-error);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* 5. Messages --------------------------------------------------------------- */
+.alert {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+  border-radius: var(--cc-radius);
+  color: var(--cc-ink);
+}
+
+.alert-danger {
+  border: 2px solid var(--cc-error);
+  background: var(--cc-card);
+}
+
+/* Focus moves here after a failed form so that screen readers announce it. The
+   box is not a control and already has a clear border, so it needs no outline. */
+.alert:focus {
+  outline: 0;
+}
+
+.alert-danger > .icon {
+  margin-top: 2px;
+  color: var(--cc-error);
+}
+
+.alert-danger h2 {
+  margin-bottom: 4px;
+  font-size: 1rem;
+}
+
+.alert-danger ul {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.alert-danger .alert-link {
+  color: var(--cc-error);
+  font-weight: 600;
+}
+
+.alert-info {
+  border: 0;
+  background: var(--cc-quiet);
+}
+
+/* 6. Header and navigation -------------------------------------------------- */
+.site-header {
+  border-bottom: 1px solid var(--cc-border);
+  background: var(--cc-card);
+}
+
+.site-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 8px 16px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cc-control-height);
+  margin-right: auto; /* pushes everything else to the right */
+  color: var(--cc-rose);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand:hover {
+  color: var(--cc-ink);
+}
+
+/* Visitors with enlarged text: the links move to a second line instead of off the
+   screen. Logged-in pages do not need this, because a long username is shortened. */
+body:not(.signed-in) .site-header-inner {
+  flex-wrap: wrap;
+}
+
+body:not(.signed-in) .brand {
+  white-space: normal;
+}
+
+.site-user {
+  overflow: hidden;
+  color: var(--cc-ink-soft);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap; /* only happens when text is enlarged */
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.site-nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--cc-control-height);
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--cc-radius-field);
+  background: none;
+  color: var(--cc-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-nav-item:hover {
+  background: var(--cc-page);
+  color: var(--cc-ink);
+}
+
+.site-nav-item[aria-current="page"] {
+  background: var(--cc-rose);
+  color: #ffffff;
+}
+
+/* Phones: the same navigation moves to the bottom, in reach of a thumb. */
+@media (max-width: 767.98px) {
+  .signed-in {
+    padding-bottom: var(--cc-bar-height); /* so the bar never covers the page */
+  }
+
+  .signed-in .site-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    flex-wrap: nowrap;
+    height: var(--cc-bar-height);
+    padding: 4px 8px;
+    border-top: 1px solid var(--cc-border);
+    background: var(--cc-card);
+  }
+
+  .signed-in .site-nav > * {
+    flex: 1;
+  }
+
+  .signed-in .site-nav-item {
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    min-height: 56px;
+    padding: 4px;
+    font-size: 0.8125rem;
+  }
+}
+
+/* 7. Page layouts ----------------------------------------------------------- */
+/* "column": one reading column. Feed, admin and error pages. */
+.layout-column main {
+  flex: 1;
+  width: 100%;
+  max-width: 672px; /* 640px of content plus the space at each side */
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+
+/* The solid rose block with one large circle, cropped by its edge. */
+.rose-block {
+  position: relative;
+  overflow: hidden;
+  background: var(--cc-rose);
+  color: #ffffff;
+}
+
+.rose-block::after {
+  content: "";
+  position: absolute;
+  right: -64px;
+  bottom: -80px;
+  width: 160px;
+  aspect-ratio: 1; /* as tall as it is wide */
+  border-radius: 50%;
+  background: var(--cc-rose-soft);
+}
+
+.rose-block > * {
+  position: relative;
+  z-index: 1; /* keeps the words above the circle */
+}
+
+.rose-block :focus-visible {
+  outline-color: #ffffff;
+}
+
+.headline {
+  max-width: 9em;
+  margin: 0;
+  font-size: 2rem;
+}
+
+/* "hero" and "split": the header has no bar of its own and sits on the rose block. */
+.layout-hero .site-header,
+.layout-split .site-header {
+  position: absolute;
+  z-index: 5;
+  border: 0;
+  background: none;
+}
+
+.layout-hero .brand,
+.layout-split .brand {
+  color: #ffffff;
+}
+
+.layout-hero .brand:focus-visible,
+.layout-split .brand:focus-visible {
+  outline-color: #ffffff;
+}
+
+.layout-hero .site-header-inner,
+.layout-split .site-header-inner {
+  padding: 8px 24px;
+}
+
+/* "hero": the welcome page. */
+.layout-hero main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  padding: 96px 24px 160px;
+}
+
+.layout-hero .headline {
+  font-size: min(2.75rem, 15vw); /* enlarged text must not split a word in two */
+}
+
+.layout-hero .lead {
+  max-width: 28em;
+  margin: 16px 0 32px;
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.layout-hero main::after {
+  right: -96px;
+  bottom: -160px;
+  width: 320px;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* "split": sign up and log in. One column on phones, two on laptops. */
+.layout-split main {
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto 1fr;
+  background: var(--cc-card);
+}
+
+.layout-split .rose-block {
+  padding: 80px 24px 32px;
+}
+
+.layout-split .headline {
+  max-width: 6em; /* two short lines, so the words stay clear of the circle */
+}
+
+.form-column {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+
+.form-column .btn {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.form-column form + p {
+  margin: 24px 0 0;
+}
+
+@media (min-width: 992px) {
+  .layout-hero main {
+    padding: 96px 80px;
+  }
+
+  .layout-hero .headline,
+  .layout-split .headline {
+    font-size: 3.5rem;
+  }
+
+  .layout-hero .headline {
+    max-width: 11em; /* room for two lines: "See what's happening / on campus." */
+    text-wrap: wrap;
+  }
+
+  .layout-hero .lead {
+    font-size: 1.25rem;
+  }
+
+  .layout-hero main::after {
+    right: -120px;
+    bottom: -200px;
+    width: min(680px, 48vw); /* smaller on small laptops, so it stays clear of the text */
+  }
+
+  .layout-hero .site-header-inner {
+    padding: 24px 80px;
+  }
+
+  .layout-split .site-header-inner {
+    padding: 24px 48px;
+  }
+
+  .layout-split main {
+    grid-template-columns: 5fr 6fr;
+    grid-template-rows: 1fr;
+  }
+
+  .layout-split .rose-block {
+    padding: 160px 48px 48px;
+  }
+
+  .layout-split .rose-block::after {
+    right: -140px;
+    bottom: -140px;
+    width: 480px;
+  }
+
+  .form-column {
+    align-self: center;
+  }
+}
+
+/* 8. Cards ------------------------------------------------------------------ */
+.card {
+  --bs-card-bg: var(--cc-card);
+  --bs-card-border-color: var(--cc-border);
+  --bs-card-border-radius: var(--cc-radius);
+  --bs-card-spacer-x: 24px;
+  --bs-card-spacer-y: 24px;
+}
+
+.card p:last-child {
+  margin-bottom: 0;
+}
+
+/* Error pages: the circle again, small, in the corner of the card. */
+.card-message {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-message .card-body {
+  position: relative;
+  z-index: 1;
+  padding-right: 96px;
+}
+
+.card-message::after {
+  content: "";
+  position: absolute;
+  right: -56px;
+  bottom: -56px;
+  width: 144px;
+  height: 144px;
+  border-radius: 50%;
+  background: var(--cc-rose);
+}
+
+/* 9. Footer ----------------------------------------------------------------- */
+.site-footer {
+  padding: 16px;
+  color: var(--cc-ink-soft);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.site-footer code {
+  color: var(--cc-ink);
+  font-size: inherit;
+}

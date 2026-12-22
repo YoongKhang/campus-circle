@@ -1,4 +1,9 @@
 <%- include('partials/header') %>
-<h1 class="h3">Hi, <%= currentUser.username %></h1>
-<p>Your feed is empty. Your posts and posts from people you follow will appear here.</p>
+<h1>Hi, <%= currentUser.username %></h1>
+<div class="card">
+  <div class="card-body">
+    <h2>Your feed is empty</h2>
+    <p>Your posts and posts from people you follow will appear here.</p>
+  </div>
+</div>
 <%- include('partials/footer') %>

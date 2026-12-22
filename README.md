@@ -52,6 +52,8 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `src/routes/admin.js` | Admin page |
 | `src/routes/health.js` | `GET /health` for the load balancer |
 | `src/views/` | EJS pages; `partials/field.ejs` is one form field, reused by every form |
+| `src/public/` | Files sent to the browser as they are: `css/app.css` (all our own styles) and the tab icon |
+| `src/public/vendor/` | Copies of Bootstrap 5.3.3 (MIT licence) and the Plus Jakarta Sans font (SIL Open Font License), so pages do not depend on other websites |
 | `db/schema.sql` | The 7 tables, indexes and foreign keys |
 | `scripts/migrate.js` | Creates the database and applies the schema (safe to re-run) |
 | `scripts/seed.js` | Loads demo users, posts, follows and notifications |

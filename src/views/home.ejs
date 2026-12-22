@@ -1,6 +1,8 @@
-<%- include('partials/header') %>
-<h1 class="h3">Welcome to <%= appName %></h1>
-<p>Share posts and photos with students on campus.</p>
-<a class="btn btn-primary" href="/signup">Sign up</a>
-<a class="btn btn-outline-primary" href="/login">Log in</a>
+<%- include('partials/header', { pageLayout: 'hero' }) %>
+<h1 class="headline">See what’s happening on campus.</h1>
+<p class="lead">Share posts and photos, and follow the students you know.</p>
+<div class="button-row">
+  <a class="btn btn-on-rose" href="/signup">Sign up</a>
+  <a class="btn btn-on-rose-outline" href="/login">Log in</a>
+</div>
 <%- include('partials/footer') %>

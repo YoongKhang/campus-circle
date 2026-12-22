@@ -25,5 +25,5 @@
     spellcheck="false"
     required>
   <% if (field.hint) { %><div class="form-text" id="<%= hintId %>"><%= field.hint %></div><% } %>
-  <% if (field.error) { %><div class="invalid-feedback" id="<%= errorId %>"><%= field.error %></div><% } %>
+  <% if (field.error) { %><div class="invalid-feedback" id="<%= errorId %>"><%- include('icon', { icon: 'alert' }) %><span><%= field.error %></span></div><% } %>
 </div>
