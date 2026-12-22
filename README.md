@@ -41,8 +41,17 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `src/app.js` | Express setup, routes, 404 and error pages |
 | `src/config.js` | Reads settings from `.env` (laptop) or Parameter Store (EC2) |
 | `src/db.js` | MySQL connection pool; TLS to RDS using `certs/rds-global-bundle.pem` |
+| `src/passwords.js` | Hashes and checks passwords with bcrypt |
+| `src/middleware/session.js` | Login sessions stored in MySQL, and the clean-up of expired ones |
+| `src/middleware/auth.js` | Finds the current user; `requireLogin` and `requireAdmin` |
+| `src/middleware/same-origin.js` | Blocks forms sent from other websites |
+| `src/validation/signup.js` | Rules and messages for the sign-up form |
+| `src/models/users.js` | SQL for the `users` table |
+| `src/routes/auth.js` | Sign up, log in and log out |
+| `src/routes/feed.js` | Welcome page and feed |
+| `src/routes/admin.js` | Admin page |
 | `src/routes/health.js` | `GET /health` for the load balancer |
-| `src/views/` | EJS pages |
+| `src/views/` | EJS pages; `partials/field.ejs` is one form field, reused by every form |
 | `db/schema.sql` | The 7 tables, indexes and foreign keys |
 | `scripts/migrate.js` | Creates the database and applies the schema (safe to re-run) |
 | `scripts/seed.js` | Loads demo users, posts, follows and notifications |
@@ -60,6 +69,8 @@ These are the fixed points the network, security groups, IAM (Identity and Acces
 | Health check | `GET /health` returns HTTP 200 and JSON. It does **not** touch the database. |
 | Settings source on EC2 | Environment variable `CONFIG_SOURCE=ssm` |
 | Database TLS | On by default when `CONFIG_SOURCE=ssm` |
+| Login sessions | Stored in the MySQL table `sessions`, so sticky sessions are not needed |
+| Session cookie | `Secure` is off because the load balancer is HTTP only |
 
 **Parameter Store names** (all under `/campuscircle/`, no hyphen). The app reads every one of these at start-up and stops with a clear message if any is missing:
 
@@ -86,7 +97,7 @@ npm ci --omit=dev
 CONFIG_SOURCE=ssm AWS_REGION=ap-southeast-1 pm2 start src/server.js --name campus-circle
 ```
 
-**Loading the schema into RDS:** RDS sits in private subnets, so run this from an instance inside the VPC (Virtual Private Cloud), for example through Session Manager:
+**Loading the schema into RDS:** do this before the first login, which needs the `users` and `sessions` tables. RDS sits in private subnets, so run this from an instance inside the VPC (Virtual Private Cloud), for example through Session Manager:
 
 ```bash
 CONFIG_SOURCE=ssm npm run db:migrate

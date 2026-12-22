@@ -1,0 +1,29 @@
+<%#
+  One form field: label, input, optional hint and error message.
+  Pass one object called "field" with name and label, and optionally type,
+  value, hint, error and autocomplete. Using one object matters: a partial also
+  sees the page's own variables, so a page's "error" would end up in every field.
+  aria-describedby lets a screen reader read the hint and the error with the field.
+%>
+<%
+  const hintId = field.hint ? `${field.name}-hint` : '';
+  const errorId = field.error ? `${field.name}-error` : '';
+  const describedBy = `${hintId} ${errorId}`.trim();
+%>
+<div class="mb-3">
+  <label class="form-label" for="<%= field.name %>"><%= field.label %></label>
+  <input
+    class="form-control <%= field.error ? 'is-invalid' : '' %>"
+    id="<%= field.name %>"
+    name="<%= field.name %>"
+    type="<%= field.type || 'text' %>"
+    value="<%= field.value || '' %>"
+    <% if (field.autocomplete) { %>autocomplete="<%= field.autocomplete %>"<% } %>
+    <% if (describedBy) { %>aria-describedby="<%= describedBy %>"<% } %>
+    <% if (field.error) { %>aria-invalid="true"<% } %>
+    autocapitalize="none"
+    spellcheck="false"
+    required>
+  <% if (field.hint) { %><div class="form-text" id="<%= hintId %>"><%= field.hint %></div><% } %>
+  <% if (field.error) { %><div class="invalid-feedback" id="<%= errorId %>"><%= field.error %></div><% } %>
+</div>
