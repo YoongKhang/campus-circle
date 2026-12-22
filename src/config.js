@@ -6,26 +6,25 @@
  * - On your laptop (CONFIG_SOURCE=env, the default) values come from a local
  *   .env file, which is git-ignored.
  * - On EC2 (CONFIG_SOURCE=ssm) values come from AWS Systems Manager Parameter
- *   Store under /campus-circle/. The instance role supplies temporary
+ *   Store under /campuscircle/. The instance role supplies temporary
  *   credentials, so no access keys or passwords live in code or user-data.
  */
 const path = require('path');
 
-const PARAM_PREFIX = '/campus-circle/';
+const PARAM_PREFIX = '/campuscircle/';
 
 // Parameter Store name (after the prefix) -> setting name.
-// The instance role needs ssm:GetParameter on /campus-circle/* to read these.
+// The instance role may read only the names it was granted, and asking for any
+// other name fails with AccessDeniedException, so list only parameters that exist.
+// The database port is not stored there: loadConfig() falls back to 3306.
 const PARAMS = {
   'db/host': 'DB_HOST',
-  'db/port': 'DB_PORT',
   'db/name': 'DB_NAME',
   'db/user': 'DB_USER',
   'db/password': 'DB_PASSWORD', // SecureString
   's3/bucket': 'S3_BUCKET',
   'session/secret': 'SESSION_SECRET', // SecureString
 };
-
-const OPTIONAL_PARAMS = new Set(['db/port']);
 
 async function loadFromParameterStore(region) {
   const { SSMClient, GetParameterCommand } = require('@aws-sdk/client-ssm');
@@ -38,7 +37,6 @@ async function loadFromParameterStore(region) {
       const res = await client.send(new GetParameterCommand({ Name, WithDecryption: true }));
       values[key] = res.Parameter.Value;
     } catch (err) {
-      if (err.name === 'ParameterNotFound' && OPTIONAL_PARAMS.has(suffix)) continue;
       throw new Error(`Could not read ${Name} from Parameter Store: ${err.name}: ${err.message}`);
     }
   }

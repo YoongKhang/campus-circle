@@ -3,7 +3,7 @@
 A small social media app for students: posts with images, a feed, comments, likes, follows and notifications.
 CSC3074 Cloud Computing, Final Group Project, Group 8.
 
-- **Backend:** Node.js 22 or later, Express 5, EJS (Embedded JavaScript) templates with Bootstrap
+- **Backend:** Node.js 20 or later (24 LTS recommended), Express 5, EJS (Embedded JavaScript) templates with Bootstrap
 - **Database:** MySQL 8.4 LTS (Amazon RDS, the Relational Database Service, in production). Not 8.0: RDS charges extra "Extended Support" fees for 8.0 since August 2026.
 - **Images:** Amazon S3 (Simple Storage Service), private bucket, pre-signed links
 - **Settings and secrets:** AWS Systems Manager Parameter Store on EC2 (Elastic Compute Cloud), a local `.env` file on a laptop
@@ -14,7 +14,7 @@ CSC3074 Cloud Computing, Final Group Project, Group 8.
 2. Open MySQL as root and create a database user for the app:
    ```sql
    CREATE USER 'cc_app'@'localhost' IDENTIFIED BY 'pick-a-password';
-   GRANT ALL ON campus_circle.* TO 'cc_app'@'localhost';
+   GRANT ALL ON campuscircle.* TO 'cc_app'@'localhost';
    GRANT CREATE ON *.* TO 'cc_app'@'localhost';
    ```
 3. In this folder:
@@ -55,26 +55,26 @@ These are the fixed points the network, security groups, IAM (Identity and Acces
 | Item | Value |
 | --- | --- |
 | Region | `ap-southeast-1` |
-| App port | `3000` (sg-web allows 3000 from sg-alb only) |
+| App port | `3000` (`campus-circle-web-sg` allows 3000 from `campus-circle-alb-sg` only) |
+| Database port | `3306` (not in Parameter Store; set `DB_PORT` only to override it) |
 | Health check | `GET /health` returns HTTP 200 and JSON. It does **not** touch the database. |
 | Settings source on EC2 | Environment variable `CONFIG_SOURCE=ssm` |
 | Database TLS | On by default when `CONFIG_SOURCE=ssm` |
 
-**Parameter Store names** (all under `/campus-circle/`):
+**Parameter Store names** (all under `/campuscircle/`, no hyphen). The app reads every one of these at start-up and stops with a clear message if any is missing:
 
 | Name | Type | Example |
 | --- | --- | --- |
-| `/campus-circle/db/host` | String | RDS endpoint, e.g. `campus-circle-db.xxxx.ap-southeast-1.rds.amazonaws.com` |
-| `/campus-circle/db/port` | String (optional) | `3306` |
-| `/campus-circle/db/name` | String | `campus_circle` |
-| `/campus-circle/db/user` | String | database user |
-| `/campus-circle/db/password` | SecureString | database password |
-| `/campus-circle/s3/bucket` | String | `campus-circle-media-<team-id>` |
-| `/campus-circle/session/secret` | SecureString | long random string for signing login cookies |
+| `/campuscircle/db/host` | String | RDS endpoint, e.g. `campus-circle-db.xxxx.ap-southeast-1.rds.amazonaws.com` |
+| `/campuscircle/db/name` | String | `campuscircle` |
+| `/campuscircle/db/user` | String | database user |
+| `/campuscircle/db/password` | SecureString | database password |
+| `/campuscircle/s3/bucket` | String | `campus-circle-uploads-<account-id>` |
+| `/campuscircle/session/secret` | SecureString | long random string for signing login cookies |
 
 **What the instance role must allow the app to do:**
 
-- `ssm:GetParameter` on `arn:aws:ssm:ap-southeast-1:<account-id>:parameter/campus-circle/*`
+- `ssm:GetParameter` on `arn:aws:ssm:ap-southeast-1:<account-id>:parameter/campuscircle/*`
 - `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` on `arn:aws:s3:::<bucket>/*`
 
 **Start-up on an instance** (for the launch template user-data):
