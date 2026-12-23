@@ -74,9 +74,24 @@ async function query(sql, params = []) {
   return rows;
 }
 
+/**
+ * The same, but tries once more if MySQL reports a deadlock. That happens when
+ * two requests to add and remove the same like or follow arrive at one moment and
+ * each waits for the other. MySQL cancels one of them completely, so sending it
+ * again is safe.
+ */
+async function queryWithRetry(sql, params) {
+  try {
+    return await query(sql, params);
+  } catch (err) {
+    if (err.code !== 'ER_LOCK_DEADLOCK') throw err;
+    return query(sql, params);
+  }
+}
+
 async function closePool() {
   if (pool) await pool.end();
   pool = null;
 }
 
-module.exports = { initPool, getPool, query, closePool, connectionOptions };
+module.exports = { initPool, getPool, query, queryWithRetry, closePool, connectionOptions };

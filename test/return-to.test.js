@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const { safeReturnTo } = require('../src/return-to');
 
 test('returns to our own pages that have a Like button', () => {
-  for (const address of ['/feed', '/feed?before=80', '/feed?after=12', '/posts/57']) {
+  for (const address of ['/feed', '/feed?before=80', '/feed?after=12', '/posts/57', '/u/ben', '/u/mei_ling?before=80']) {
     assert.strictEqual(safeReturnTo(address), address);
   }
 });
@@ -27,6 +27,13 @@ test('sends anything else to the feed', () => {
     ' /feed',
     '/posts/57/../../admin',
     '/posts/abc',
+    '/u/',
+    '/u/ab', // too short to be a username
+    '/u//evil.example',
+    '/u/ben/../../admin',
+    '/u/ben@evil.example',
+    '/u/ben?next=//evil.example',
+    '/u/ben/follow',
     '/logout',
     '',
     undefined,

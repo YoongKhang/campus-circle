@@ -36,6 +36,68 @@ async function create({ username, email, passwordHash }) {
   return result.insertId;
 }
 
+/** What a profile page shows about a person, as `readerId` sees it, or null. */
+async function findProfile(username, readerId) {
+  const rows = await db.query(
+    `SELECT u.user_id, u.username, u.bio,
+       (SELECT COUNT(*) FROM follows f WHERE f.following_id = u.user_id) AS follower_count,
+       (SELECT COUNT(*) FROM follows f WHERE f.follower_id = u.user_id) AS following_count,
+       EXISTS (SELECT 1 FROM follows mine
+               WHERE mine.follower_id = ? AND mine.following_id = u.user_id) AS followed_by_me
+     FROM users u
+     WHERE u.username = ?`,
+    [readerId, username]
+  );
+  return rows[0] || null;
+}
+
+/** Saves a person's bio. An empty bio is stored as NULL, meaning "none". */
+async function updateBio(userId, bio) {
+  await db.query('UPDATE users SET bio = ? WHERE user_id = ?', [bio || null, userId]);
+}
+
+const PEOPLE_SHOWN = 20;
+
+/**
+ * Builds the pattern for a LIKE search: names that start with this text.
+ *
+ * LIKE reads _ as "any one character" and % as "any text", but usernames can
+ * contain _. A \ in front makes them normal characters, so "a_" does not find "ab".
+ */
+function startsWith(search) {
+  return search.replace(/[\\%_]/g, '\\$&') + '%';
+}
+
+/**
+ * Finds people for the People page, leaving out the reader: usernames that start
+ * with `search`, or the newest accounts if it is empty. Asks for one more than
+ * the page shows, which tells us whether there are more.
+ */
+async function findPeople(readerId, search) {
+  const rows = search
+    ? await db.query(
+        `SELECT u.username, u.bio,
+           EXISTS (SELECT 1 FROM follows mine
+                   WHERE mine.follower_id = ? AND mine.following_id = u.user_id) AS followed_by_me
+         FROM users u
+         WHERE u.user_id <> ? AND u.username LIKE ?
+         ORDER BY u.username
+         LIMIT ?`,
+        [readerId, readerId, startsWith(search), PEOPLE_SHOWN + 1]
+      )
+    : await db.query(
+        `SELECT u.username, u.bio,
+           EXISTS (SELECT 1 FROM follows mine
+                   WHERE mine.follower_id = ? AND mine.following_id = u.user_id) AS followed_by_me
+         FROM users u
+         WHERE u.user_id <> ?
+         ORDER BY u.user_id DESC
+         LIMIT ?`,
+        [readerId, readerId, PEOPLE_SHOWN + 1]
+      );
+  return { people: rows.slice(0, PEOPLE_SHOWN), hasMore: rows.length > PEOPLE_SHOWN };
+}
+
 /**
  * If create() failed because the username or email is already used, says which
  * one. Returns null for any other error.
@@ -49,4 +111,13 @@ function takenField(err) {
   return err.sqlMessage.endsWith("uq_users_email'") ? 'email' : 'username';
 }
 
-module.exports = { findById, findByLogin, create, takenField };
+module.exports = {
+  findById,
+  findByLogin,
+  create,
+  takenField,
+  findProfile,
+  updateBio,
+  findPeople,
+  startsWith,
+};

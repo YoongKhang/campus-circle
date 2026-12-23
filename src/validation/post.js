@@ -1,17 +1,18 @@
 'use strict';
 
 /**
- * Checks the text of posts and comments, and post numbers in addresses. Like
- * validateSignup, the form checks return the cleaned values and a message for
- * each field that needs fixing.
+ * Checks the text of posts, comments and bios, and post numbers in addresses.
+ * Like validateSignup, the form checks return the cleaned values and a message
+ * for each field that needs fixing.
  */
 const { text } = require('./signup');
 
 const MAX_POST_LENGTH = 1000; // the size of posts.content
 const MAX_COMMENT_LENGTH = 500; // the size of comments.content
+const MAX_BIO_LENGTH = 280; // the size of users.bio
 
-/** The rule that posts and comments share. `kind` is "post" or "comment". */
-function checkText(value, kind, maxLength) {
+/** The rule that they share. `kind` is "post", "comment" or "bio". */
+function checkText(value, kind, maxLength, { mayBeEmpty = false } = {}) {
   // Browsers send each line break as two characters (\r\n). Keep one, so that a
   // line break counts as one character.
   const cleaned = text(value).replace(/\r\n/g, '\n').trim();
@@ -19,7 +20,7 @@ function checkText(value, kind, maxLength) {
   // Count characters the way MySQL does. cleaned.length would count an emoji as two.
   const length = [...cleaned].length;
   let error = null;
-  if (length === 0) {
+  if (length === 0 && !mayBeEmpty) {
     error = `Write something before you ${kind}.`;
   } else if (length > maxLength) {
     error = `Your ${kind} has ${length} characters. Shorten it to ${maxLength} or fewer.`;
@@ -37,6 +38,12 @@ function validateComment(body = {}) {
   return { values: { commentText: cleaned }, errors: error ? { commentText: error } : {} };
 }
 
+/** A bio may be empty, which removes it. */
+function validateBio(body = {}) {
+  const { cleaned, error } = checkText(body.bio, 'bio', MAX_BIO_LENGTH, { mayBeEmpty: true });
+  return { values: { bio: cleaned }, errors: error ? { bio: error } : {} };
+}
+
 /**
  * Reads a post number from an address. Anyone can edit an address, so anything
  * except a positive whole number gives null.
@@ -46,4 +53,4 @@ function readPostId(value) {
   return postId > 0 && Number.isSafeInteger(postId) ? postId : null;
 }
 
-module.exports = { validatePost, validateComment, readPostId };
+module.exports = { validatePost, validateComment, validateBio, readPostId };

@@ -47,6 +47,26 @@ const NEWER_POSTS = `
   ORDER BY p.post_id ASC
   LIMIT ?`;
 
+// One person's posts, for their profile page. These sort by time so that MySQL
+// can use the index on (user_id, created_at) and stop after one page. Two posts
+// can be saved in the same second, so post_id decides which of them comes first.
+// For one person both orders agree, so the bookmark can still be a post_id.
+const OLDER_BY_USER = `
+  SELECT ${POST_COLUMNS}
+  FROM posts p
+  JOIN users u ON u.user_id = p.user_id
+  WHERE p.user_id = ? AND p.post_id < ?
+  ORDER BY p.created_at DESC, p.post_id DESC
+  LIMIT ?`;
+
+const NEWER_BY_USER = `
+  SELECT ${POST_COLUMNS}
+  FROM posts p
+  JOIN users u ON u.user_id = p.user_id
+  WHERE p.user_id = ? AND p.post_id > ?
+  ORDER BY p.created_at ASC, p.post_id ASC
+  LIMIT ?`;
+
 const ONE_POST = `
   SELECT ${POST_COLUMNS}
   FROM posts p
@@ -69,15 +89,15 @@ async function findById(postId, readerId) {
 }
 
 /**
- * Reads one page of a user's feed, newest first.
+ * Reads one page of posts, newest first, for the feed and for profiles.
  *
  * Pass `before` for posts older than that post_id, `after` for newer ones, or
  * neither for the first page. Each query asks for one post more than a page
  * holds. The extra one is not shown: it only tells us whether another page exists.
  */
-async function findFeed(userId, { before = null, after = null } = {}) {
+async function readPage({ older, newer, params }, { before = null, after = null } = {}) {
   if (after && !before) {
-    const rows = await db.query(NEWER_POSTS, [userId, userId, userId, after, PAGE_SIZE + 1]);
+    const rows = await db.query(newer, [...params, after, PAGE_SIZE + 1]);
     return {
       // The query reads upwards from the bookmark, so turn the page the right way round.
       posts: rows.slice(0, PAGE_SIZE).reverse(),
@@ -86,8 +106,7 @@ async function findFeed(userId, { before = null, after = null } = {}) {
     };
   }
 
-  const bookmark = before || FROM_THE_TOP;
-  const rows = await db.query(OLDER_POSTS, [userId, userId, userId, bookmark, PAGE_SIZE + 1]);
+  const rows = await db.query(older, [...params, before || FROM_THE_TOP, PAGE_SIZE + 1]);
   return {
     posts: rows.slice(0, PAGE_SIZE),
     hasNewer: before !== null, // the page we came from
@@ -95,4 +114,16 @@ async function findFeed(userId, { before = null, after = null } = {}) {
   };
 }
 
-module.exports = { create, findById, findFeed };
+/** One page of `readerId`'s feed. */
+async function findFeed(readerId, bookmarks) {
+  const params = [readerId, readerId, readerId];
+  return readPage({ older: OLDER_POSTS, newer: NEWER_POSTS, params }, bookmarks);
+}
+
+/** One page of the posts that `writerId` wrote, as `readerId` sees them. */
+async function findByUser(writerId, readerId, bookmarks) {
+  const params = [readerId, writerId];
+  return readPage({ older: OLDER_BY_USER, newer: NEWER_BY_USER, params }, bookmarks);
+}
+
+module.exports = { create, findById, findFeed, findByUser };

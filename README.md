@@ -3,7 +3,7 @@
 A small social media app for students: posts with images, a feed, comments, likes, follows and notifications.
 CSC3074 Cloud Computing, Final Group Project, Group 8.
 
-- **Backend:** Node.js 20 or later (24 LTS recommended), Express 5, EJS (Embedded JavaScript) templates with Bootstrap
+- **Backend:** Node.js 24 or later, Express 5, EJS (Embedded JavaScript) templates with Bootstrap
 - **Database:** MySQL 8.4 LTS (Amazon RDS, the Relational Database Service, in production). Not 8.0: RDS charges extra "Extended Support" fees for 8.0 since August 2026.
 - **Images:** Amazon S3 (Simple Storage Service), private bucket, pre-signed links
 - **Settings and secrets:** AWS Systems Manager Parameter Store on EC2 (Elastic Compute Cloud), a local `.env` file on a laptop
@@ -48,20 +48,23 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `src/middleware/auth.js` | Finds the current user; `requireLogin` and `requireAdmin` |
 | `src/middleware/same-origin.js` | Blocks forms sent from other websites |
 | `src/format-time.js` | Shows saved UTC times in Malaysia time |
-| `src/return-to.js` | Decides which of our pages to show after Like or Unlike, and never another website |
+| `src/return-to.js` | Addresses of the pages that have a Like button. Like returns only to one of these, never to another website |
 | `src/validation/signup.js` | Rules and messages for the sign-up form |
-| `src/validation/post.js` | Rules and messages for the post and comment forms |
-| `src/models/users.js` | SQL for the `users` table |
-| `src/models/posts.js` | SQL for the `posts` table, including one page of the feed and the like and comment counts |
+| `src/validation/post.js` | Rules and messages for the post, comment and bio forms |
+| `src/models/users.js` | SQL for the `users` table, including profiles and the username search |
+| `src/models/posts.js` | SQL for the `posts` table, including one page of the feed or of a profile, and the like and comment counts |
 | `src/models/comments.js` | SQL for the `comments` table |
 | `src/models/likes.js` | SQL for the `likes` table |
+| `src/models/follows.js` | SQL for the `follows` table |
 | `src/routes/auth.js` | Sign up, log in and log out |
 | `src/routes/feed.js` | Welcome page, feed and new posts |
 | `src/routes/posts.js` | One post's own page, comments, Like and Unlike |
+| `src/routes/profiles.js` | Profile pages, Follow and Unfollow, and editing your own bio |
+| `src/routes/people.js` | Search for people by username |
 | `src/routes/admin.js` | Admin page |
 | `src/routes/health.js` | `GET /health` for the load balancer |
 | `src/views/` | EJS pages; `partials/field.ejs` is one form field, reused by every form |
-| `src/public/` | Files sent to the browser as they are: `css/app.css` (all our own styles), `js/like.js` (makes a double-click on Like count once) and the tab icon |
+| `src/public/` | Files sent to the browser as they are: `css/app.css` (all our own styles), `js/like.js` (makes a double-click on Like or Follow count once) and the tab icon |
 | `src/public/vendor/` | Copies of Bootstrap 5.3.3 (MIT licence) and the Plus Jakarta Sans font (SIL Open Font License), so pages do not depend on other websites |
 | `db/schema.sql` | The 7 tables, indexes and foreign keys |
 | `test/` | Automated tests |
@@ -103,7 +106,7 @@ These are the fixed points the network, security groups, IAM (Identity and Acces
 **Start-up on an instance** (for the launch template user-data):
 
 ```bash
-# Amazon Linux 2023 packages: nodejs24, nodejs24-npm, git (Node.js 20 is end-of-life)
+# Amazon Linux 2023 packages: nodejs24, nodejs24-npm, git (the app needs Node.js 24)
 cd /opt/campus-circle            # cloned at the tagged release, e.g. v1.0.0
 npm ci --omit=dev
 CONFIG_SOURCE=ssm AWS_REGION=ap-southeast-1 pm2 start src/server.js --name campus-circle

@@ -1,0 +1,25 @@
+<%- include('partials/header') %>
+<h1>Edit your bio</h1>
+<% if (errors.bio) { %>
+  <div class="alert alert-danger" role="alert" tabindex="-1" autofocus>
+    <%- include('partials/icon', { icon: 'alert' }) %>
+    <a class="alert-link" href="#bio"><%= errors.bio %></a>
+  </div>
+<% } %>
+<div class="card">
+  <div class="card-body">
+    <%# novalidate: the server checks the form, so everyone sees the same messages %>
+    <form method="post" action="/bio" novalidate>
+      <%- include('partials/field', { field: {
+        name: 'bio', label: 'About you', type: 'textarea', optional: true,
+        value: values.bio, error: errors.bio,
+        hint: 'Up to 280 characters. Everyone on Campus Circle can see it.',
+      } }) %>
+      <div class="button-row">
+        <button class="btn btn-primary" type="submit">Save bio</button>
+        <a class="btn btn-outline-primary" href="/u/<%= currentUser.username %>">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+<%- include('partials/footer') %>

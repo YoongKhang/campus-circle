@@ -1,0 +1,33 @@
+<%- include('partials/header') %>
+<h1>People</h1>
+<div class="card">
+  <div class="card-body">
+    <%# GET, not POST: searching changes nothing, and the address can be shared %>
+    <form method="get" action="/people" novalidate>
+      <%- include('partials/field', { field: {
+        name: 'q', label: 'Search by username', value: search, optional: true,
+        hint: 'Type how the username starts.',
+      } }) %>
+      <button class="btn btn-primary" type="submit">Search</button>
+    </form>
+  </div>
+</div>
+
+<h2><%= search ? `Usernames starting with “${search}”` : 'Newest members' %></h2>
+<% if (people.length === 0) { %>
+  <p><%= search ? 'Nobody found. Check the spelling, or type fewer letters.' : 'Nobody else has joined yet.' %></p>
+<% } %>
+<% for (const person of people) { %>
+  <article class="card">
+    <div class="card-body">
+      <%# stretched-link is a Bootstrap class: it makes the whole card open this link %>
+      <a class="person-name stretched-link" href="/u/<%= person.username %>"><%= person.username %></a>
+      <% if (person.followed_by_me) { %><span class="person-note">Following</span><% } %>
+      <% if (person.bio) { %><p class="post-content"><%= person.bio %></p><% } %>
+    </div>
+  </article>
+<% } %>
+<% if (search && hasMore) { %>
+  <p>These are the first 20. Type more letters to find someone else.</p>
+<% } %>
+<%- include('partials/footer') %>

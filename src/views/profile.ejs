@@ -1,0 +1,32 @@
+<%- include('partials/header') %>
+<h1><%= profile.username %></h1>
+<div class="card">
+  <div class="card-body">
+    <p class="post-content"><%= profile.bio || 'No bio yet.' %></p>
+    <p>
+      <strong><%= profile.follower_count %></strong> <%= profile.follower_count === 1 ? 'follower' : 'followers' %>
+      · follows <strong><%= profile.following_count %></strong>
+    </p>
+    <% if (isMe) { %>
+      <a class="btn btn-outline-primary" href="/bio">Edit bio</a>
+    <% } else if (profile.followed_by_me) { %>
+      <form method="post" action="/u/<%= profile.username %>/unfollow">
+        <button class="btn btn-outline-primary" type="submit">Unfollow</button>
+      </form>
+    <% } else { %>
+      <form method="post" action="/u/<%= profile.username %>/follow">
+        <button class="btn btn-primary" type="submit">Follow</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+
+<h2>Posts</h2>
+<% if (page.posts.length === 0) { %>
+  <p>No posts yet.</p>
+<% } %>
+<% for (const post of page.posts) { %>
+  <%- include('partials/post', { post, returnTo, isLink: true }) %>
+<% } %>
+<%- include('partials/pages', { page, address }) %>
+<%- include('partials/footer') %>

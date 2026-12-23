@@ -321,8 +321,14 @@ body:not(.signed-in) .brand {
   overflow: hidden;
   color: var(--cc-ink-soft);
   font-weight: 600;
+  line-height: var(--cc-control-height);
+  text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.site-user:hover {
+  color: var(--cc-ink);
 }
 
 .site-nav {
@@ -600,9 +606,31 @@ body:not(.signed-in) .brand {
   margin-bottom: 8px;
 }
 
-.post-author {
+.post-author,
+.person-name {
+  color: var(--cc-ink);
   font-weight: 600;
   overflow-wrap: anywhere; /* a 30-letter username must not widen the page */
+  text-decoration: none;
+}
+
+.post-author:hover,
+.person-name:hover {
+  text-decoration: underline;
+}
+
+/* In the feed the whole card is a link to the post. This keeps the link to the
+   writer above it, and makes it 44px tall to tap without moving anything. */
+.post-author {
+  position: relative;
+  z-index: 2;
+  margin: -10px 0;
+  padding: 10px 0;
+}
+
+.person-note {
+  margin-left: 12px;
+  color: var(--cc-ink-soft);
 }
 
 .post-time {

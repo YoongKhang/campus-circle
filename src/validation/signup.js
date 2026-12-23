@@ -47,4 +47,7 @@ function validateSignup(body = {}) {
   return { values: { username, email, password }, errors };
 }
 
-module.exports = { validateSignup, text };
+/** True if this could be a username. Used for addresses such as /u/ben. */
+const isUsername = (value) => USERNAME.test(text(value));
+
+module.exports = { validateSignup, isUsername, text };

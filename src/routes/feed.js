@@ -3,6 +3,7 @@
 const express = require('express');
 const posts = require('../models/posts');
 const { validatePost, readPostId } = require('../validation/post');
+const { pageAddress } = require('../return-to');
 const { requireLogin } = require('../middleware/auth');
 
 const router = express.Router();
@@ -14,25 +15,18 @@ router.get('/', (req, res) => {
 });
 
 async function showFeed(req, res, { before = null, after = null, values = {}, errors = {} } = {}) {
-  const { posts: feed, hasNewer, hasOlder } = await posts.findFeed(req.user.user_id, { before, after });
+  const page = await posts.findFeed(req.user.user_id, { before, after });
   const isFirstPage = !before && !after;
 
   // Nothing beyond this bookmark, for example because those posts were deleted.
-  if (!isFirstPage && feed.length === 0) return res.redirect('/feed');
-
-  // The address of this page, so that a Like button can come back to it.
-  let returnTo = '/feed';
-  if (before) returnTo = `/feed?before=${before}`;
-  else if (after) returnTo = `/feed?after=${after}`;
+  if (!isFirstPage && page.posts.length === 0) return res.redirect('/feed');
 
   const failed = Object.keys(errors).length > 0;
   res.status(failed ? 422 : 200).render('feed', {
     title: 'Feed',
-    feed,
-    hasNewer,
-    hasOlder,
+    page,
     isFirstPage,
-    returnTo,
+    returnTo: pageAddress('/feed', { before, after }), // so that Like can come back here
     values,
     errors,
   });

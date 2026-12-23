@@ -20,7 +20,7 @@
   <link rel="preload" href="/vendor/plus-jakarta-sans-5.3.1.woff2" as="font" type="font/woff2" crossorigin>
   <link href="/vendor/bootstrap-5.3.3.min.css" rel="stylesheet">
   <link href="/css/app.css" rel="stylesheet">
-  <%# Not deferred: it must be ready before anyone can click Like %>
+  <%# Not deferred: it must be ready before anyone can click Like or Follow %>
   <% if (user) { %><script src="/js/like.js"></script><% } %>
 </head>
 <body class="layout-<%= pageLayout %> <%= user ? 'signed-in' : '' %>">
@@ -29,10 +29,13 @@
   <div class="site-header-inner">
     <a class="brand" href="/"><%= appName %></a>
     <% if (user) { %>
-      <span class="site-user" title="@<%= user.username %>">@<%= user.username %></span>
+      <a class="site-user" href="/u/<%= user.username %>" title="Your profile">@<%= user.username %></a>
       <nav class="site-nav" aria-label="Main">
         <a class="site-nav-item" href="/feed" <% if (title === 'Feed') { %>aria-current="page"<% } %>>
           <%- include('icon', { icon: 'home' }) %>Feed
+        </a>
+        <a class="site-nav-item" href="/people" <% if (title === 'People') { %>aria-current="page"<% } %>>
+          <%- include('icon', { icon: 'people' }) %>People
         </a>
         <% if (user.role === 'admin') { %>
           <a class="site-nav-item" href="/admin" <% if (title === 'Admin') { %>aria-current="page"<% } %>>

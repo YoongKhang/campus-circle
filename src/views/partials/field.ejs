@@ -1,9 +1,10 @@
 <%#
   One form field: label, input, optional hint and error message.
   Pass one object called "field" with name and label, and optionally type,
-  value, hint, error and autocomplete. The type "textarea" gives a box with
-  several lines. Using one object matters: a partial also
-  sees the page's own variables, so a page's "error" would end up in every field.
+  value, hint, error, autocomplete and optional (true if it may be empty). The
+  type "textarea" gives a box with several lines. Using one object matters: a
+  partial also sees the page's own variables, so a page's "error" would end up in
+  every field.
   aria-describedby lets a screen reader read the hint and the error with the field.
 %>
 <%
@@ -21,7 +22,7 @@
     rows="4"
     <% if (describedBy) { %>aria-describedby="<%= describedBy %>"<% } %>
     <% if (field.error) { %>aria-invalid="true"<% } %>
-    required><%= field.value || '' %></textarea>
+    <% if (!field.optional) { %>required<% } %>><%= field.value || '' %></textarea>
   <% } else { %>
   <input
     class="form-control <%= field.error ? 'is-invalid' : '' %>"
@@ -34,7 +35,7 @@
     <% if (field.error) { %>aria-invalid="true"<% } %>
     autocapitalize="none"
     spellcheck="false"
-    required>
+    <% if (!field.optional) { %>required<% } %>>
   <% } %>
   <% if (field.hint) { %><div class="form-text" id="<%= hintId %>"><%= field.hint %></div><% } %>
   <% if (field.error) { %><div class="invalid-feedback" id="<%= errorId %>"><%- include('icon', { icon: 'alert' }) %><span><%= field.error %></span></div><% } %>
