@@ -20,6 +20,8 @@
   <link rel="preload" href="/vendor/plus-jakarta-sans-5.3.1.woff2" as="font" type="font/woff2" crossorigin>
   <link href="/vendor/bootstrap-5.3.3.min.css" rel="stylesheet">
   <link href="/css/app.css" rel="stylesheet">
+  <%# Not deferred: it must be ready before anyone can click Like %>
+  <% if (user) { %><script src="/js/like.js"></script><% } %>
 </head>
 <body class="layout-<%= pageLayout %> <%= user ? 'signed-in' : '' %>">
 <a class="skip-link" href="#content">Skip to content</a>

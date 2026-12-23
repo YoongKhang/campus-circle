@@ -44,6 +44,11 @@
 }
 
 /* 2. Base ------------------------------------------------------------------- */
+/* Bootstrap slides to a place in the page. After Like, go straight to the post. */
+:root {
+  scroll-behavior: auto;
+}
+
 body {
   display: flex;
   flex-direction: column;
@@ -597,6 +602,7 @@ body:not(.signed-in) .brand {
 
 .post-author {
   font-weight: 600;
+  overflow-wrap: anywhere; /* a 30-letter username must not widen the page */
 }
 
 .post-time {
@@ -606,6 +612,45 @@ body:not(.signed-in) .brand {
 .post-content {
   overflow-wrap: anywhere; /* a very long word or link must not widen the page */
   white-space: pre-wrap; /* keep the line breaks the writer typed */
+}
+
+/* Like and the number of comments, under a post. */
+.post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.post-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--cc-control-height);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cc-ink-soft);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.post-action:hover,
+button.post-action:hover {
+  color: var(--cc-ink);
+}
+
+/* In the feed the whole card is a link. This keeps the Like button above it. */
+.like-form {
+  position: relative;
+  z-index: 2;
+}
+
+.post-action[aria-pressed="true"] {
+  color: var(--cc-rose);
+}
+
+.post-action[aria-pressed="true"] .icon {
+  fill: currentColor;
 }
 
 /* Error pages: the circle again, small, in the corner of the card. */

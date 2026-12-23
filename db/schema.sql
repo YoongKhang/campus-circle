@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS posts (
   is_flagged  TINYINT(1)    NOT NULL DEFAULT 0,         -- 1 = contains a restricted word
   created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (post_id),
-  KEY idx_posts_user_created (user_id, created_at),     -- feed: newest posts by followed users
+  KEY idx_posts_user_created (user_id, created_at),     -- profile page: one user's newest posts (the feed uses the primary key)
   CONSTRAINT fk_posts_user FOREIGN KEY (user_id)
     REFERENCES users (user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

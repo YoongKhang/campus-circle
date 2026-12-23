@@ -2,8 +2,7 @@
 
 const express = require('express');
 const posts = require('../models/posts');
-const { validatePost } = require('../validation/post');
-const { text } = require('../validation/signup');
+const { validatePost, readPostId } = require('../validation/post');
 const { requireLogin } = require('../middleware/auth');
 
 const router = express.Router();
@@ -14,16 +13,6 @@ router.get('/', (req, res) => {
   res.render('home', { title: 'Welcome' });
 });
 
-/**
- * Reads a page bookmark (?before= or ?after=) from the address. Anyone can edit
- * an address, so anything except a positive whole number counts as no bookmark,
- * which shows the first page.
- */
-function readBookmark(value) {
-  const postId = /^\d+$/.test(text(value)) ? Number(value) : 0;
-  return postId > 0 && Number.isSafeInteger(postId) ? postId : null;
-}
-
 async function showFeed(req, res, { before = null, after = null, values = {}, errors = {} } = {}) {
   const { posts: feed, hasNewer, hasOlder } = await posts.findFeed(req.user.user_id, { before, after });
   const isFirstPage = !before && !after;
@@ -31,16 +20,30 @@ async function showFeed(req, res, { before = null, after = null, values = {}, er
   // Nothing beyond this bookmark, for example because those posts were deleted.
   if (!isFirstPage && feed.length === 0) return res.redirect('/feed');
 
+  // The address of this page, so that a Like button can come back to it.
+  let returnTo = '/feed';
+  if (before) returnTo = `/feed?before=${before}`;
+  else if (after) returnTo = `/feed?after=${after}`;
+
   const failed = Object.keys(errors).length > 0;
-  res
-    .status(failed ? 422 : 200)
-    .render('feed', { title: 'Feed', feed, hasNewer, hasOlder, isFirstPage, values, errors });
+  res.status(failed ? 422 : 200).render('feed', {
+    title: 'Feed',
+    feed,
+    hasNewer,
+    hasOlder,
+    isFirstPage,
+    returnTo,
+    values,
+    errors,
+  });
 }
 
+// ?before= and ?after= are page bookmarks. A bookmark that is not a post number
+// counts as no bookmark, which shows the first page.
 router.get('/feed', requireLogin, (req, res) =>
   showFeed(req, res, {
-    before: readBookmark(req.query.before),
-    after: readBookmark(req.query.after),
+    before: readPostId(req.query.before),
+    after: readPostId(req.query.after),
   })
 );
 

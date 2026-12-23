@@ -13,10 +13,22 @@ const db = require('../db');
 const PAGE_SIZE = 20;
 const FROM_THE_TOP = Number.MAX_SAFE_INTEGER; // higher than any post_id, for the first page
 
+// The columns every page shows for a post, written once and reused below.
+// This is fixed text and must NEVER contain user input. User input goes only
+// through the ? placeholders.
+// The counts are part of the same query, so a page of 20 posts still takes one
+// trip to MySQL. The first ? is the reader, for "have I liked this post?".
+const POST_COLUMNS = `
+    p.post_id, p.content, p.created_at, u.username,
+    (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.post_id) AS like_count,
+    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.post_id) AS comment_count,
+    EXISTS (SELECT 1 FROM likes mine
+            WHERE mine.user_id = ? AND mine.post_id = p.post_id) AS liked_by_me`;
+
 // Both read posts written by me or by someone I follow. They differ only in the
 // direction: down from the bookmark, or up from it.
 const OLDER_POSTS = `
-  SELECT p.post_id, p.content, p.created_at, u.username
+  SELECT ${POST_COLUMNS}
   FROM posts p
   JOIN users u ON u.user_id = p.user_id
   WHERE (p.user_id = ?
@@ -26,7 +38,7 @@ const OLDER_POSTS = `
   LIMIT ?`;
 
 const NEWER_POSTS = `
-  SELECT p.post_id, p.content, p.created_at, u.username
+  SELECT ${POST_COLUMNS}
   FROM posts p
   JOIN users u ON u.user_id = p.user_id
   WHERE (p.user_id = ?
@@ -35,6 +47,12 @@ const NEWER_POSTS = `
   ORDER BY p.post_id ASC
   LIMIT ?`;
 
+const ONE_POST = `
+  SELECT ${POST_COLUMNS}
+  FROM posts p
+  JOIN users u ON u.user_id = p.user_id
+  WHERE p.post_id = ?`;
+
 /** Adds a post and returns its post_id. MySQL fills in created_at. */
 async function create({ userId, content }) {
   const result = await db.query('INSERT INTO posts (user_id, content) VALUES (?, ?)', [
@@ -42,6 +60,12 @@ async function create({ userId, content }) {
     content,
   ]);
   return result.insertId;
+}
+
+/** One post as `readerId` sees it, or null if it does not exist. */
+async function findById(postId, readerId) {
+  const rows = await db.query(ONE_POST, [readerId, postId]);
+  return rows[0] || null;
 }
 
 /**
@@ -53,7 +77,7 @@ async function create({ userId, content }) {
  */
 async function findFeed(userId, { before = null, after = null } = {}) {
   if (after && !before) {
-    const rows = await db.query(NEWER_POSTS, [userId, userId, after, PAGE_SIZE + 1]);
+    const rows = await db.query(NEWER_POSTS, [userId, userId, userId, after, PAGE_SIZE + 1]);
     return {
       // The query reads upwards from the bookmark, so turn the page the right way round.
       posts: rows.slice(0, PAGE_SIZE).reverse(),
@@ -62,7 +86,8 @@ async function findFeed(userId, { before = null, after = null } = {}) {
     };
   }
 
-  const rows = await db.query(OLDER_POSTS, [userId, userId, before || FROM_THE_TOP, PAGE_SIZE + 1]);
+  const bookmark = before || FROM_THE_TOP;
+  const rows = await db.query(OLDER_POSTS, [userId, userId, userId, bookmark, PAGE_SIZE + 1]);
   return {
     posts: rows.slice(0, PAGE_SIZE),
     hasNewer: before !== null, // the page we came from
@@ -70,4 +95,4 @@ async function findFeed(userId, { before = null, after = null } = {}) {
   };
 }
 
-module.exports = { create, findFeed };
+module.exports = { create, findById, findFeed };

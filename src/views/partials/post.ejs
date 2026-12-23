@@ -1,10 +1,35 @@
-<%# One post, as a card. Pass it as "post". Times are saved in UTC and shown in Malaysia time. %>
-<article class="card">
+<%#
+  One post, as a card. Pass:
+    post      one row from src/models/posts.js
+    returnTo  the address of this page, so that Like can come back to it
+    isLink    true if clicking the card opens the post's own page
+  Times are saved in UTC and shown in Malaysia time.
+  After Like, the browser scrolls to the card's id. public/js/like.js needs it too.
+%>
+<%
+  const liked = post.liked_by_me === 1;
+  const commentCount = `${post.comment_count} ${post.comment_count === 1 ? 'comment' : 'comments'}`;
+%>
+<article class="card" id="post-<%= post.post_id %>">
   <div class="card-body">
     <div class="post-header">
       <span class="post-author"><%= post.username %></span>
       <time class="post-time" datetime="<%= post.created_at.toISOString() %>"><%= formatTime(post.created_at) %></time>
     </div>
     <p class="post-content"><%= post.content %></p>
+    <div class="post-actions">
+      <form class="like-form" method="post" action="/posts/<%= post.post_id %>/<%= liked ? 'unlike' : 'like' %>">
+        <input type="hidden" name="returnTo" value="<%= returnTo %>">
+        <button class="post-action" type="submit" aria-pressed="<%= liked %>">
+          <%- include('icon', { icon: 'heart' }) %>Like <%= post.like_count %>
+        </button>
+      </form>
+      <% if (isLink) { %>
+        <%# stretched-link is a Bootstrap class: it makes the whole card open this link %>
+        <a class="post-action stretched-link" href="/posts/<%= post.post_id %>"><%- include('icon', { icon: 'comment' }) %><%= commentCount %></a>
+      <% } else { %>
+        <span class="post-action"><%- include('icon', { icon: 'comment' }) %><%= commentCount %></span>
+      <% } %>
+    </div>
   </div>
 </article>

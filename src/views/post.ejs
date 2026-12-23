@@ -1,0 +1,39 @@
+<%- include('partials/header') %>
+<h1>Post by <%= post.username %></h1>
+<%- include('partials/post', { post, returnTo: `/posts/${post.post_id}`, isLink: false }) %>
+
+<h2>Comments</h2>
+<% if (comments.length === 0) { %>
+  <p>No comments yet. Write the first one below.</p>
+<% } %>
+<% for (const comment of comments) { %>
+  <article class="card" id="comment-<%= comment.comment_id %>">
+    <div class="card-body">
+      <div class="post-header">
+        <span class="post-author"><%= comment.username %></span>
+        <time class="post-time" datetime="<%= comment.created_at.toISOString() %>"><%= formatTime(comment.created_at) %></time>
+      </div>
+      <p class="post-content"><%= comment.content %></p>
+    </div>
+  </article>
+<% } %>
+
+<% if (errors.commentText) { %>
+  <div class="alert alert-danger" role="alert" tabindex="-1" autofocus>
+    <%- include('partials/icon', { icon: 'alert' }) %>
+    <a class="alert-link" href="#commentText"><%= errors.commentText %></a>
+  </div>
+<% } %>
+<div class="card">
+  <div class="card-body">
+    <%# novalidate: the server checks the form, so everyone sees the same messages %>
+    <form method="post" action="/posts/<%= post.post_id %>/comments" novalidate>
+      <%- include('partials/field', { field: {
+        name: 'commentText', label: 'Write a comment', type: 'textarea',
+        value: values.commentText, error: errors.commentText, hint: 'Up to 500 characters.',
+      } }) %>
+      <button class="btn btn-primary" type="submit">Comment</button>
+    </form>
+  </div>
+</div>
+<%- include('partials/footer') %>

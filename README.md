@@ -30,6 +30,8 @@ CSC3074 Cloud Computing, Final Group Project, Group 8.
    ```
 5. Start the app with `npm run dev` (restarts when you save a file), then open <http://localhost:3000> and <http://localhost:3000/health>.
 
+Run the automated tests with `npm test`. They need no database.
+
 Demo logins after seeding (same password for all, printed by `db:seed`):
 `admin@campuscircle.test` (admin), `aisha@campuscircle.test`, `ben@campuscircle.test`.
 
@@ -46,18 +48,23 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `src/middleware/auth.js` | Finds the current user; `requireLogin` and `requireAdmin` |
 | `src/middleware/same-origin.js` | Blocks forms sent from other websites |
 | `src/format-time.js` | Shows saved UTC times in Malaysia time |
+| `src/return-to.js` | Decides which of our pages to show after Like or Unlike, and never another website |
 | `src/validation/signup.js` | Rules and messages for the sign-up form |
-| `src/validation/post.js` | Rules and messages for the post form |
+| `src/validation/post.js` | Rules and messages for the post and comment forms |
 | `src/models/users.js` | SQL for the `users` table |
-| `src/models/posts.js` | SQL for the `posts` table, including one page of the feed |
+| `src/models/posts.js` | SQL for the `posts` table, including one page of the feed and the like and comment counts |
+| `src/models/comments.js` | SQL for the `comments` table |
+| `src/models/likes.js` | SQL for the `likes` table |
 | `src/routes/auth.js` | Sign up, log in and log out |
 | `src/routes/feed.js` | Welcome page, feed and new posts |
+| `src/routes/posts.js` | One post's own page, comments, Like and Unlike |
 | `src/routes/admin.js` | Admin page |
 | `src/routes/health.js` | `GET /health` for the load balancer |
 | `src/views/` | EJS pages; `partials/field.ejs` is one form field, reused by every form |
-| `src/public/` | Files sent to the browser as they are: `css/app.css` (all our own styles) and the tab icon |
+| `src/public/` | Files sent to the browser as they are: `css/app.css` (all our own styles), `js/like.js` (makes a double-click on Like count once) and the tab icon |
 | `src/public/vendor/` | Copies of Bootstrap 5.3.3 (MIT licence) and the Plus Jakarta Sans font (SIL Open Font License), so pages do not depend on other websites |
 | `db/schema.sql` | The 7 tables, indexes and foreign keys |
+| `test/` | Automated tests |
 | `scripts/migrate.js` | Creates the database and applies the schema (safe to re-run) |
 | `scripts/seed.js` | Loads demo users, posts, follows and notifications |
 | `certs/rds-global-bundle.pem` | Amazon's public certificate bundle for verifying RDS TLS (Transport Layer Security) |

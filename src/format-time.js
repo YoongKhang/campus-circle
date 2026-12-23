@@ -14,7 +14,7 @@ const malaysiaTime = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
   hour: 'numeric',
   minute: '2-digit',
-  hour12: true,
+  hourCycle: 'h12', // 12:41 am. With hour12: true, Node 20 writes 0:41 am.
 });
 
 const formatTime = (date) => malaysiaTime.format(date);

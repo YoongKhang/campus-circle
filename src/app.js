@@ -11,6 +11,7 @@ const { formatTime } = require('./format-time');
 const healthRoutes = require('./routes/health');
 const authRoutes = require('./routes/auth');
 const feedRoutes = require('./routes/feed');
+const postRoutes = require('./routes/posts');
 const adminRoutes = require('./routes/admin');
 
 // Error codes that mean "MySQL cannot be reached", not "our code has a bug".
@@ -54,6 +55,7 @@ function createApp(config) {
 
   app.use(authRoutes);
   app.use(feedRoutes);
+  app.use(postRoutes);
   app.use(adminRoutes);
 
   // 404 for anything not matched above.

@@ -23,7 +23,7 @@
 <% } %>
 
 <% for (const post of feed) { %>
-  <%- include('partials/post', { post }) %>
+  <%- include('partials/post', { post, returnTo, isLink: true }) %>
 <% } %>
 
 <% if (feed.length === 0) { %>
