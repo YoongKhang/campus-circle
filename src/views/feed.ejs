@@ -1,9 +1,44 @@
 <%- include('partials/header') %>
 <h1>Hi, <%= currentUser.username %></h1>
-<div class="card">
-  <div class="card-body">
-    <h2>Your feed is empty</h2>
-    <p>Your posts and posts from people you follow will appear here.</p>
+
+<% if (isFirstPage) { %>
+  <% if (errors.postText) { %>
+    <div class="alert alert-danger" role="alert" tabindex="-1" autofocus>
+      <%- include('partials/icon', { icon: 'alert' }) %>
+      <a class="alert-link" href="#postText"><%= errors.postText %></a>
+    </div>
+  <% } %>
+  <div class="card">
+    <div class="card-body">
+      <%# novalidate: the server checks the form, so everyone sees the same messages %>
+      <form method="post" action="/posts" novalidate>
+        <%- include('partials/field', { field: {
+          name: 'postText', label: 'Write a post', type: 'textarea',
+          value: values.postText, error: errors.postText, hint: 'Up to 1000 characters.',
+        } }) %>
+        <button class="btn btn-primary" type="submit">Post</button>
+      </form>
+    </div>
   </div>
-</div>
+<% } %>
+
+<% for (const post of feed) { %>
+  <%- include('partials/post', { post }) %>
+<% } %>
+
+<% if (feed.length === 0) { %>
+  <div class="card">
+    <div class="card-body">
+      <h2>Your feed is empty</h2>
+      <p>Your posts and posts from people you follow will appear here.</p>
+    </div>
+  </div>
+<% } %>
+
+<% if (hasNewer || hasOlder) { %>
+  <nav class="button-row" aria-label="Pages of posts">
+    <% if (hasNewer) { %><a class="btn btn-outline-primary" href="/feed?after=<%= feed[0].post_id %>">Newer posts</a><% } %>
+    <% if (hasOlder) { %><a class="btn btn-outline-primary" href="/feed?before=<%= feed[feed.length - 1].post_id %>">Older posts</a><% } %>
+  </nav>
+<% } %>
 <%- include('partials/footer') %>

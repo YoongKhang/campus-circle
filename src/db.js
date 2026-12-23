@@ -49,6 +49,17 @@ function initPool(dbConfig) {
     queueLimit: 0,
     enableKeepAlive: true,
   });
+
+  // Make CURRENT_TIMESTAMP save UTC (Coordinated Universal Time) on any computer.
+  // RDS already runs in UTC, but MySQL on a laptop follows the laptop's clock.
+  // mysql2 sends a connection's queries in order, so this always runs before the
+  // query the connection was opened for.
+  pool.on('connection', (connection) => {
+    connection.query("SET time_zone = '+00:00'", (err) => {
+      // Log it and carry on: without this function, a failure would stop the app.
+      if (err) console.error('Could not set a database connection to UTC:', err.code || err.message);
+    });
+  });
   return pool;
 }
 

@@ -45,10 +45,13 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `src/middleware/session.js` | Login sessions stored in MySQL, and the clean-up of expired ones |
 | `src/middleware/auth.js` | Finds the current user; `requireLogin` and `requireAdmin` |
 | `src/middleware/same-origin.js` | Blocks forms sent from other websites |
+| `src/format-time.js` | Shows saved UTC times in Malaysia time |
 | `src/validation/signup.js` | Rules and messages for the sign-up form |
+| `src/validation/post.js` | Rules and messages for the post form |
 | `src/models/users.js` | SQL for the `users` table |
+| `src/models/posts.js` | SQL for the `posts` table, including one page of the feed |
 | `src/routes/auth.js` | Sign up, log in and log out |
-| `src/routes/feed.js` | Welcome page and feed |
+| `src/routes/feed.js` | Welcome page, feed and new posts |
 | `src/routes/admin.js` | Admin page |
 | `src/routes/health.js` | `GET /health` for the load balancer |
 | `src/views/` | EJS pages; `partials/field.ejs` is one form field, reused by every form |

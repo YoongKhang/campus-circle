@@ -195,6 +195,10 @@ h2 {
   box-shadow: none;
 }
 
+textarea.form-control {
+  min-height: 120px;
+}
+
 .form-text {
   color: var(--cc-ink-soft);
   font-size: 0.875rem;
@@ -577,6 +581,31 @@ body:not(.signed-in) .brand {
 
 .card p:last-child {
   margin-bottom: 0;
+}
+
+/* The feed: the form and the posts are cards, one under the other. */
+.layout-column .card {
+  margin-bottom: 16px;
+}
+
+.post-header {
+  display: flex;
+  flex-wrap: wrap; /* a long username pushes the time to a second line */
+  gap: 0 12px;
+  margin-bottom: 8px;
+}
+
+.post-author {
+  font-weight: 600;
+}
+
+.post-time {
+  color: var(--cc-ink-soft);
+}
+
+.post-content {
+  overflow-wrap: anywhere; /* a very long word or link must not widen the page */
+  white-space: pre-wrap; /* keep the line breaks the writer typed */
 }
 
 /* Error pages: the circle again, small, in the corner of the card. */

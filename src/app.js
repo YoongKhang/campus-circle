@@ -7,6 +7,7 @@ const express = require('express');
 const { createSessionMiddleware } = require('./middleware/session');
 const { loadUser } = require('./middleware/auth');
 const { sameOrigin } = require('./middleware/same-origin');
+const { formatTime } = require('./format-time');
 const healthRoutes = require('./routes/health');
 const authRoutes = require('./routes/auth');
 const feedRoutes = require('./routes/feed');
@@ -33,6 +34,7 @@ function createApp(config) {
   // Values every page can use.
   app.locals.appName = 'Campus Circle';
   app.locals.servedBy = os.hostname();
+  app.locals.formatTime = formatTime;
 
   // The order matters: Express runs these from top to bottom.
   // Health checks come first, so they never need a session or the database.
@@ -73,6 +75,13 @@ function createApp(config) {
       return res.status(503).render('error', {
         title: 'We will be right back',
         message: 'Campus Circle cannot reach its database at the moment. Please try again in a minute.',
+      });
+    }
+    // A form over the 100 KB limit set above, such as a whole essay pasted into a post.
+    if (err.type === 'entity.too.large') {
+      return res.status(413).render('error', {
+        title: 'That is too long',
+        message: 'The text you sent is too long to save. Go back, shorten it and try again.',
       });
     }
     res.status(err.status || 500).render('error', {
