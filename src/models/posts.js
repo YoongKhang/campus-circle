@@ -6,6 +6,7 @@
  * posts first.
  */
 const db = require('../db');
+const storage = require('../storage');
 const { readPage } = require('./page');
 const { findRestrictedWords } = require('../restricted-words');
 
@@ -15,7 +16,8 @@ const { findRestrictedWords } = require('../restricted-words');
 // The counts are part of the same query, so a page of 20 posts still takes one
 // trip to MySQL. The first ? is the reader, for "have I liked this post?".
 const POST_COLUMNS = `
-    p.post_id, p.user_id, p.content, p.is_flagged, p.created_at, u.username,
+    p.post_id, p.user_id, p.content, p.image_key, p.is_flagged, p.created_at,
+    u.username, u.avatar_key,
     (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.post_id) AS like_count,
     (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.post_id) AS comment_count,
     EXISTS (SELECT 1 FROM likes mine
@@ -91,26 +93,67 @@ const ONE_POST = `
 /**
  * Adds a post and returns its post_id. MySQL fills in created_at. A post with a
  * restricted word is saved like any other, but flagged for the admins.
+ *
+ * With an image, throws a StorageError if S3 does not take it. Nothing is posted then.
  */
-async function create({ userId, content }) {
+async function create({ userId, content, image }) {
   const isFlagged = findRestrictedWords(content).length > 0;
   const result = await db.query(
     'INSERT INTO posts (user_id, content, is_flagged) VALUES (?, ?, ?)',
     [userId, content, isFlagged]
   );
+  if (image) await addImage(result.insertId, image);
   return result.insertId;
 }
 
 /**
- * Deletes a post. MySQL deletes its comments, likes and notifications with it
- * (ON DELETE CASCADE). Every deleted post goes through here, so anything else that
- * belongs to a post, such as its image, must be removed here too.
+ * Sends the image to S3 and then saves its name in the post. The post comes first,
+ * because its number is part of the image's name.
  *
- * It is a transaction only for the second try after a deadlock, because people may
- * be liking or unliking the post at the same moment.
+ * Sending can take many seconds, so this is not one transaction: that would keep a
+ * database connection busy all the time, and the pool has only 10. Instead, if a
+ * step fails, we undo the steps before it ourselves.
+ */
+async function addImage(postId, image) {
+  const key = storage.newKey(`posts/${postId}`, image);
+  try {
+    await storage.upload(key, image);
+    const result = await db.query('UPDATE posts SET image_key = ? WHERE post_id = ?', [key, postId]);
+    // Someone deleted the post while its image was on the way.
+    if (result.affectedRows === 0) await storage.remove(key);
+  } catch (err) {
+    // The image too: S3 may have saved it although its answer never reached us.
+    await Promise.all([storage.remove(key), undoCreate(postId)]);
+    throw err;
+  }
+}
+
+async function undoCreate(postId) {
+  try {
+    await db.query('DELETE FROM posts WHERE post_id = ?', [postId]);
+  } catch (err) {
+    // Only log it, so that the user still gets the message about the first problem.
+    console.error(`Could not remove post ${postId} after its image failed:`, err.code || err.message);
+  }
+}
+
+/**
+ * Deletes a post. MySQL deletes its comments, likes and notifications with it
+ * (ON DELETE CASCADE), but the image is in S3, so we delete that ourselves.
+ *
+ * FOR UPDATE keeps other changes to this post waiting until the end. So an image
+ * that is being added at this moment is either found here, or addImage() above
+ * notices that the post is gone. The transaction also gives a second try after a
+ * deadlock, because people may be liking the post at the same moment.
  */
 async function remove(postId) {
-  await db.transaction((query) => query('DELETE FROM posts WHERE post_id = ?', [postId]));
+  const imageKey = await db.transaction(async (query) => {
+    const rows = await query('SELECT image_key FROM posts WHERE post_id = ? FOR UPDATE', [postId]);
+    await query('DELETE FROM posts WHERE post_id = ?', [postId]);
+    return rows[0]?.image_key;
+  });
+  // Only now: the database connection is free again while we wait for S3.
+  if (imageKey) await storage.remove(imageKey);
 }
 
 /** "Keep post": an admin has read it and it may stay. */

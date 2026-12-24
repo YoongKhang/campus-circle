@@ -2,12 +2,14 @@
 
 const { loadConfig } = require('./config');
 const db = require('./db');
+const { initStorage } = require('./storage');
 const { createApp } = require('./app');
 const { manageConnections } = require('./connections');
 
 async function main() {
   const config = await loadConfig();
   db.initPool(config.db);
+  initStorage({ region: config.region, bucket: config.s3Bucket });
 
   const app = createApp(config);
   const server = app.listen(config.port, () => {

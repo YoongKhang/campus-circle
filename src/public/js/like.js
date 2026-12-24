@@ -1,8 +1,8 @@
 'use strict';
 
 /*
-  Makes a double-click on one of our buttons count once: Like, Follow, "Mark all as
-  read", Delete and "Keep post".
+  Makes a double-click on one of our buttons count once: Post, Like, Follow, "Mark
+  all as read", Delete, "Keep post" and the avatar buttons.
 
   All of them load a page, and the second half of a double-click lands on that new
   page. There it could press something else: Unlike, "Delete post" on the "Are you
@@ -12,7 +12,7 @@
   double-click. The end of the address, such as #post-57 or #kept, tells us.
 */
 const DOUBLE_CLICK_MS = 500;
-const AFTER_A_BUTTON = /^#(post-\d+|follow|read|confirm|deleted|kept)$/;
+const AFTER_A_BUTTON = /^#(post-\d+|follow|read|confirm|deleted|kept|avatar|posted)$/;
 
 document.addEventListener('click', (event) => {
   // timeStamp is when the click happened, in milliseconds since the browser asked

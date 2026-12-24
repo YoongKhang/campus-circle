@@ -2,19 +2,31 @@
 <h1>Hi, <%= currentUser.username %></h1>
 
 <% if (isFirstPage) { %>
-  <% if (errors.postText) { %>
+  <% const failed = Object.keys(errors); %>
+  <% if (failed.length > 0) { %>
     <div class="alert alert-danger" role="alert" tabindex="-1" autofocus>
       <%- include('partials/icon', { icon: 'alert' }) %>
-      <a class="alert-link" href="#postText"><%= errors.postText %></a>
+      <div>
+        <% for (const name of failed) { %>
+          <a class="alert-link d-block" href="#<%= name %>"><%= errors[name] %></a>
+        <% } %>
+      </div>
     </div>
   <% } %>
   <div class="card">
     <div class="card-body">
       <%# novalidate: the server checks the form, so everyone sees the same messages %>
-      <form method="post" action="/posts" novalidate>
+      <%# enctype: without it a browser sends only the name of the file. The text comes
+          before the image, so that we already have it if the image is too large. %>
+      <form method="post" action="/posts" enctype="multipart/form-data" novalidate>
         <%- include('partials/field', { field: {
           name: 'postText', label: 'Write a post', type: 'textarea',
           value: values.postText, error: errors.postText, hint: 'Up to 1000 characters.',
+        } }) %>
+        <%- include('partials/field', { field: {
+          name: 'image', label: 'Add an image', type: 'file', accept: 'image/jpeg,image/png',
+          optional: true, error: errors.image,
+          hint: chooseAgain ? 'Choose your image again, because the browser has not kept it.' : 'Optional. JPEG or PNG, up to 5 MB.',
         } }) %>
         <button class="btn btn-primary" type="submit">Post</button>
       </form>
@@ -37,4 +49,5 @@
 <% } %>
 
 <%- include('partials/pages', { page, address: '/feed', what: 'posts' }) %>
+<script src="/js/upload.js"></script>
 <%- include('partials/footer') %>

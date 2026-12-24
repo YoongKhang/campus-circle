@@ -1,0 +1,7 @@
+<%#
+  Someone's avatar, or the first letter of their name if they have none. Pass:
+    person  a row with username and avatar_url (from src/image-links.js)
+    large   true for the big one on a profile
+  The name is always written beside it, so aria-hidden tells screen readers to skip it.
+%>
+<span class="avatar <%= large ? 'avatar-large' : '' %>" aria-hidden="true"><% if (person.avatar_url) { %><img src="<%= person.avatar_url %>" alt="" loading="lazy"><% } else { %><%= person.username[0].toUpperCase() %><% } %></span>

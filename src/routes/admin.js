@@ -5,6 +5,7 @@ const express = require('express');
 const posts = require('../models/posts');
 const { readId } = require('../validation/post');
 const { pageAddress, safeReturnTo } = require('../return-to');
+const { addImageLinks } = require('../image-links');
 const { requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
@@ -18,6 +19,7 @@ router.get('/admin', requireAdmin, async (req, res) => {
   // kept or deleted.
   if ((before || after) && page.items.length === 0) return res.redirect('/admin');
 
+  await addImageLinks(page.items);
   res.render('admin', { title: 'Admin', page, returnTo: pageAddress('/admin', { before, after }) });
 });
 

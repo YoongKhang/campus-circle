@@ -5,6 +5,7 @@
  * placeholder, so user input can never change the SQL itself.
  */
 const db = require('../db');
+const storage = require('../storage');
 
 /**
  * The logged-in user. Leaves out password_hash because pages never need it.
@@ -48,7 +49,7 @@ async function create({ username, email, passwordHash }) {
 /** What a profile page shows about a person, as `readerId` sees it, or null. */
 async function findProfile(username, readerId) {
   const rows = await db.query(
-    `SELECT u.user_id, u.username, u.bio,
+    `SELECT u.user_id, u.username, u.bio, u.avatar_key,
        (SELECT COUNT(*) FROM follows f WHERE f.following_id = u.user_id) AS follower_count,
        (SELECT COUNT(*) FROM follows f WHERE f.follower_id = u.user_id) AS following_count,
        EXISTS (SELECT 1 FROM follows mine
@@ -63,6 +64,39 @@ async function findProfile(username, readerId) {
 /** Saves a person's bio. An empty bio is stored as NULL, meaning "none". */
 async function updateBio(userId, bio) {
   await db.query('UPDATE users SET bio = ? WHERE user_id = ?', [bio || null, userId]);
+}
+
+/**
+ * Saves a new avatar. Throws a StorageError if S3 does not take it, and the old
+ * avatar stays. Like a post's image, it is not sent inside a transaction.
+ */
+async function setAvatar(userId, image) {
+  const key = storage.newKey(`avatars/${userId}`, image);
+  try {
+    await storage.upload(key, image);
+    await replaceAvatar(userId, key);
+  } catch (err) {
+    await storage.remove(key);
+    throw err;
+  }
+}
+
+async function removeAvatar(userId) {
+  await replaceAvatar(userId, null);
+}
+
+/**
+ * Saves the new name (or NULL for none), then deletes the old image from S3.
+ * FOR UPDATE makes a second change at the same moment wait for the first, so that
+ * each old image is found and deleted once.
+ */
+async function replaceAvatar(userId, newKey) {
+  const oldKey = await db.transaction(async (query) => {
+    const rows = await query('SELECT avatar_key FROM users WHERE user_id = ? FOR UPDATE', [userId]);
+    await query('UPDATE users SET avatar_key = ? WHERE user_id = ?', [newKey, userId]);
+    return rows[0]?.avatar_key;
+  });
+  if (oldKey) await storage.remove(oldKey);
 }
 
 const PEOPLE_SHOWN = 20;
@@ -85,7 +119,7 @@ function startsWith(search) {
 async function findPeople(readerId, search) {
   const rows = search
     ? await db.query(
-        `SELECT u.username, u.bio,
+        `SELECT u.username, u.bio, u.avatar_key,
            EXISTS (SELECT 1 FROM follows mine
                    WHERE mine.follower_id = ? AND mine.following_id = u.user_id) AS followed_by_me
          FROM users u
@@ -95,7 +129,7 @@ async function findPeople(readerId, search) {
         [readerId, readerId, startsWith(search), PEOPLE_SHOWN + 1]
       )
     : await db.query(
-        `SELECT u.username, u.bio,
+        `SELECT u.username, u.bio, u.avatar_key,
            EXISTS (SELECT 1 FROM follows mine
                    WHERE mine.follower_id = ? AND mine.following_id = u.user_id) AS followed_by_me
          FROM users u
@@ -127,6 +161,8 @@ module.exports = {
   takenField,
   findProfile,
   updateBio,
+  setAvatar,
+  removeAvatar,
   findPeople,
   startsWith,
 };

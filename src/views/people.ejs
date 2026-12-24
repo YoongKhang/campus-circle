@@ -21,7 +21,7 @@
   <article class="card">
     <div class="card-body">
       <%# stretched-link is a Bootstrap class: it makes the whole card open this link %>
-      <a class="person-name stretched-link" href="/u/<%= person.username %>"><%= person.username %></a>
+      <a class="person-name stretched-link" href="/u/<%= person.username %>"><%- include('partials/avatar', { person: person, large: false }) %><%= person.username %></a>
       <% if (person.followed_by_me) { %><span class="person-note">Following</span><% } %>
       <% if (person.bio) { %><p class="post-content"><%= person.bio %></p><% } %>
     </div>

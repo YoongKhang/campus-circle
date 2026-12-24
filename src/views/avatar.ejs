@@ -1,0 +1,31 @@
+<%- include('partials/header') %>
+<h1>Your avatar</h1>
+<% if (error) { %>
+  <div class="alert alert-danger" role="alert" tabindex="-1" autofocus>
+    <%- include('partials/icon', { icon: 'alert' }) %>
+    <a class="alert-link" href="#image"><%= error %></a>
+  </div>
+<% } %>
+<div class="card">
+  <div class="card-body">
+    <%- include('partials/avatar', { person: profile, large: true }) %>
+    <%# novalidate: the server checks the form, so everyone sees the same messages %>
+    <form method="post" action="/avatar" enctype="multipart/form-data" novalidate>
+      <%- include('partials/field', { field: {
+        name: 'image', label: 'Choose an image', type: 'file', accept: 'image/jpeg,image/png', error,
+        hint: 'JPEG or PNG, up to 5 MB. A square image works best. Everyone on Campus Circle can see it.',
+      } }) %>
+      <div class="button-row">
+        <button class="btn btn-primary" type="submit">Save avatar</button>
+        <a class="btn btn-outline-primary" href="/u/<%= currentUser.username %>">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+<% if (profile.avatar_key) { %>
+  <form method="post" action="/avatar/remove">
+    <button class="btn btn-outline-primary" type="submit">Remove avatar</button>
+  </form>
+<% } %>
+<script src="/js/upload.js"></script>
+<%- include('partials/footer') %>

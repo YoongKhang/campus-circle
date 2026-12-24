@@ -22,7 +22,7 @@ async function create({ postId, userId, content }) {
 /** All comments on one post, oldest first, so they read like a conversation. */
 async function findByPost(postId) {
   return db.query(
-    `SELECT c.comment_id, c.user_id, c.content, c.created_at, u.username
+    `SELECT c.comment_id, c.user_id, c.content, c.created_at, u.username, u.avatar_key
      FROM comments c
      JOIN users u ON u.user_id = c.user_id
      WHERE c.post_id = ?
@@ -34,7 +34,7 @@ async function findByPost(postId) {
 /** One comment, or null if it does not exist or belongs to a different post. */
 async function findOnPost(commentId, postId) {
   const rows = await db.query(
-    `SELECT c.comment_id, c.user_id, c.content, c.created_at, u.username
+    `SELECT c.comment_id, c.user_id, c.content, c.created_at, u.username, u.avatar_key
      FROM comments c
      JOIN users u ON u.user_id = c.user_id
      WHERE c.comment_id = ? AND c.post_id = ?`,

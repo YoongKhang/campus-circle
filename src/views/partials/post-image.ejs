@@ -1,0 +1,9 @@
+<%#
+  The image of a post, if it has one. Pass the post, with image_url from
+  src/image-links.js. "lazy" makes the browser load it only when the reader comes near.
+%>
+<% if (post.image_url) { %>
+  <img class="post-image" src="<%= post.image_url %>" alt="Image posted by <%= post.username %>" loading="lazy">
+<% } else if (post.image_key) { %>
+  <p class="post-image-missing">This post has an image, but it is not available at the moment.</p>
+<% } %>

@@ -229,6 +229,12 @@ textarea.form-control {
   font-weight: 600;
 }
 
+/* The "Choose File" part of a file field. The numbers undo the field's own padding. */
+.form-control::file-selector-button {
+  margin: -8px 16px -8px -16px;
+  padding: 11px 16px;
+}
+
 /* 5. Messages --------------------------------------------------------------- */
 .alert {
   display: flex;
@@ -634,16 +640,24 @@ body:not(.signed-in) .brand {
 .post-header {
   display: flex;
   flex-wrap: wrap; /* a long username pushes the time to a second line */
-  gap: 0 12px;
+  align-items: center;
+  gap: 4px 12px;
   margin-bottom: 8px;
 }
 
 .post-author,
 .person-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   color: var(--cc-ink);
   font-weight: 600;
   overflow-wrap: anywhere; /* a 30-letter username must not widen the page */
   text-decoration: none;
+}
+
+.person-name {
+  margin-bottom: 4px;
 }
 
 .post-author:hover,
@@ -656,8 +670,55 @@ body:not(.signed-in) .brand {
 .post-author {
   position: relative;
   z-index: 2;
-  margin: -10px 0;
-  padding: 10px 0;
+  margin: -2px 0;
+  padding: 2px 0;
+}
+
+/* A round photo, or the first letter of the name. */
+.avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--cc-quiet);
+  color: var(--cc-ink);
+  font-weight: 600;
+}
+
+.avatar-large {
+  width: 96px;
+  height: 96px;
+  margin-bottom: 16px;
+  font-size: 2rem;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* fill the circle and cut off the rest, instead of squeezing */
+}
+
+/* The shape is fixed, so the page does not jump when an image arrives late.
+   "contain" shows the whole image, with an empty space beside a tall one. */
+.post-image {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  border-radius: var(--cc-radius-field);
+  aspect-ratio: 4 / 3;
+  background: var(--cc-quiet);
+  object-fit: contain;
+}
+
+.post-image-missing {
+  padding: 8px 12px;
+  border-radius: var(--cc-radius-field);
+  background: var(--cc-quiet);
+  color: var(--cc-ink);
 }
 
 .person-note {

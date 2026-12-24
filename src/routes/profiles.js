@@ -8,6 +8,7 @@ const follows = require('../models/follows');
 const { isUsername } = require('../validation/signup');
 const { validateBio, readId } = require('../validation/post');
 const { pageAddress } = require('../return-to');
+const { addImageLinks } = require('../image-links');
 const { requireLogin } = require('../middleware/auth');
 
 const router = express.Router();
@@ -32,6 +33,7 @@ router.get('/u/:username', async (req, res) => {
   // Nothing beyond this bookmark, for example because those posts were deleted.
   if ((before || after) && page.items.length === 0) return res.redirect(address);
 
+  await addImageLinks([profile, ...page.items]);
   res.render('profile', {
     title: `@${profile.username}`,
     profile,

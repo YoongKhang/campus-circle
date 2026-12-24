@@ -2,13 +2,17 @@
 <h1><%= profile.username %></h1>
 <div class="card">
   <div class="card-body">
+    <%- include('partials/avatar', { person: profile, large: true }) %>
     <p class="post-content"><%= profile.bio || 'No bio yet.' %></p>
     <p>
       <strong><%= profile.follower_count %></strong> <%= profile.follower_count === 1 ? 'follower' : 'followers' %>
       · follows <strong><%= profile.following_count %></strong>
     </p>
     <% if (isMe) { %>
-      <a class="btn btn-outline-primary" href="/bio">Edit bio</a>
+      <div class="button-row">
+        <a class="btn btn-outline-primary" href="/avatar"><%= profile.avatar_key ? 'Change' : 'Add' %> avatar</a>
+        <a class="btn btn-outline-primary" href="/bio">Edit bio</a>
+      </div>
     <% } else if (profile.followed_by_me) { %>
       <form method="post" action="/u/<%= profile.username %>/unfollow">
         <button class="btn btn-outline-primary" type="submit">Unfollow</button>

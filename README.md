@@ -28,9 +28,10 @@ CSC3074 Cloud Computing, Final Group Project, Group 8.
    npm run db:migrate
    npm run db:seed
    ```
-5. Start the app with `npm run dev` (restarts when you save a file), then open <http://localhost:3000> and <http://localhost:3000/health>.
+5. For images, set `S3_BUCKET` and `AWS_PROFILE` in `.env` and sign in with the AWS CLI (Command Line Interface). Without them the app still works, but uploading an image shows a message.
+6. Start the app with `npm run dev` (restarts when you save a file), then open <http://localhost:3000> and <http://localhost:3000/health>.
 
-Run the automated tests with `npm test`. They need no database.
+Run the automated tests with `npm test`. They need no database and no AWS account.
 
 Demo logins after seeding (same password for all, printed by `db:seed`):
 `admin@campuscircle.test` (admin), `aisha@campuscircle.test`, `ben@campuscircle.test`.
@@ -53,6 +54,10 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `src/permissions.js` | Who may delete a post or comment: its writer and admins |
 | `config/restricted-words.json` | Words that flag a post for the admins. Restart the app after changing it |
 | `src/restricted-words.js` | Finds those words in a post, as whole words only |
+| `src/storage.js` | Saves and deletes images in S3, with time limits, and signs the links to them |
+| `src/image-links.js` | Gives each page the links to its images, and uses a link again for five minutes |
+| `src/image-file.js` | Checks that a file is a complete JPEG or PNG, and removes the place and other details from it |
+| `src/middleware/upload.js` | Reads a form with an image, up to 5 MB, into memory |
 | `src/validation/signup.js` | Rules and messages for the sign-up form |
 | `src/validation/post.js` | Rules and messages for the post, comment and bio forms |
 | `src/models/users.js` | SQL for the `users` table, including profiles, the username search and the unread count in the navigation |
@@ -66,16 +71,18 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `src/routes/feed.js` | Welcome page, feed and new posts |
 | `src/routes/posts.js` | One post's own page, comments, Like and Unlike |
 | `src/routes/profiles.js` | Profile pages, Follow and Unfollow, and editing your own bio |
+| `src/routes/avatar.js` | Adding, replacing and removing your own avatar |
 | `src/routes/people.js` | Search for people by username |
 | `src/routes/notifications.js` | Notifications page and "Mark all as read" |
 | `src/routes/delete.js` | The "Are you sure?" page, and deleting a post or comment |
 | `src/routes/admin.js` | Admin page: flagged posts and "Keep post" |
 | `src/routes/health.js` | `GET /health` for the load balancer |
 | `src/views/` | EJS pages; `partials/field.ejs` is one form field, reused by every form |
-| `src/public/` | Files sent to the browser as they are: `css/app.css` (all our own styles), `js/like.js` (makes a double-click on Like, Follow, Delete and similar buttons count once) and the tab icon |
+| `src/public/` | Files sent to the browser as they are: `css/app.css` (all our own styles), `js/like.js` (makes a double-click on Like, Follow, Delete and similar buttons count once), `js/upload.js` (stops a second click while an image is being sent) and the tab icon |
 | `src/public/vendor/` | Copies of Bootstrap 5.3.3 (MIT licence) and the Plus Jakarta Sans font (SIL Open Font License), so pages do not depend on other websites |
 | `db/schema.sql` | The 7 tables, indexes and foreign keys |
 | `test/` | Automated tests |
+| `test-support/` | A pretend S3 and small test images for them |
 | `scripts/migrate.js` | Creates the database and applies the schema (safe to re-run) |
 | `scripts/seed.js` | Loads demo users, posts, follows and notifications |
 | `certs/rds-global-bundle.pem` | Amazon's public certificate bundle for verifying RDS TLS (Transport Layer Security) |
@@ -117,8 +124,10 @@ These are the fixed points the network, security groups, IAM (Identity and Acces
 # Amazon Linux 2023 packages: nodejs24, nodejs24-npm, git (the app needs Node.js 24)
 cd /opt/campus-circle            # cloned at the tagged release, e.g. v1.0.0
 npm ci --omit=dev
-CONFIG_SOURCE=ssm AWS_REGION=ap-southeast-1 pm2 start src/server.js --name campus-circle
+CONFIG_SOURCE=ssm AWS_REGION=ap-southeast-1 pm2 start src/server.js --name campus-circle --kill-timeout 11000
 ```
+
+`--kill-timeout 11000` gives the app up to 11 seconds to stop. Without it PM2 (Process Manager 2) forces the app to quit after 1.6 seconds, which cuts off requests that are still running, such as an image upload. The app itself gives up after 10 seconds.
 
 **Loading the schema into RDS:** do this before the first login, which needs the `users` and `sessions` tables. RDS sits in private subnets, so run this from an instance inside the VPC (Virtual Private Cloud), for example through Session Manager:
 

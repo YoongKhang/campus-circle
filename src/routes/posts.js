@@ -7,6 +7,7 @@ const comments = require('../models/comments');
 const likes = require('../models/likes');
 const { validateComment, readId } = require('../validation/post');
 const { safeReturnTo } = require('../return-to');
+const { addImageLinks } = require('../image-links');
 const { requireLogin } = require('../middleware/auth');
 
 const router = express.Router();
@@ -20,11 +21,13 @@ router.use('/posts/:postId', requireLogin, async (req, res, next) => {
 });
 
 async function showPost(req, res, { values = {}, errors = {} } = {}) {
+  const postComments = await comments.findByPost(req.post.post_id);
+  await addImageLinks([req.post, ...postComments]);
   const failed = Object.keys(errors).length > 0;
   res.status(failed ? 422 : 200).render('post', {
     title: 'Post',
     post: req.post,
-    comments: await comments.findByPost(req.post.post_id),
+    comments: postComments,
     values,
     errors,
   });

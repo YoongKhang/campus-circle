@@ -1,8 +1,9 @@
 <%#
   One form field: label, input, optional hint and error message.
   Pass one object called "field" with name and label, and optionally type,
-  value, hint, error, autocomplete and optional (true if it may be empty). The
-  type "textarea" gives a box with several lines. Using one object matters: a
+  value, hint, error, autocomplete, accept (the kinds of file to offer, for the type
+  "file") and optional (true if it may be empty). The type "textarea" gives a box
+  with several lines. Using one object matters: a
   partial also sees the page's own variables, so a page's "error" would end up in
   every field.
   aria-describedby lets a screen reader read the hint and the error with the field.
@@ -29,7 +30,8 @@
     id="<%= field.name %>"
     name="<%= field.name %>"
     type="<%= field.type || 'text' %>"
-    value="<%= field.value || '' %>"
+    <% if (field.type !== 'file') { %>value="<%= field.value || '' %>"<% } %>
+    <% if (field.accept) { %>accept="<%= field.accept %>"<% } %>
     <% if (field.autocomplete) { %>autocomplete="<%= field.autocomplete %>"<% } %>
     <% if (describedBy) { %>aria-describedby="<%= describedBy %>"<% } %>
     <% if (field.error) { %>aria-invalid="true"<% } %>

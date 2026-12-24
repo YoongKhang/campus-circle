@@ -16,6 +16,7 @@ const feedRoutes = require('./routes/feed');
 const deleteRoutes = require('./routes/delete');
 const postRoutes = require('./routes/posts');
 const profileRoutes = require('./routes/profiles');
+const avatarRoutes = require('./routes/avatar');
 const peopleRoutes = require('./routes/people');
 const notificationRoutes = require('./routes/notifications');
 const adminRoutes = require('./routes/admin');
@@ -70,6 +71,7 @@ function createApp(config) {
   app.use(deleteRoutes); // before postRoutes, which shows "Not found" for a post that is gone
   app.use(postRoutes);
   app.use(profileRoutes);
+  app.use(avatarRoutes);
   app.use(peopleRoutes);
   app.use(notificationRoutes);
   app.use(adminRoutes);

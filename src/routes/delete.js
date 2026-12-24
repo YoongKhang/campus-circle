@@ -10,6 +10,7 @@ const comments = require('../models/comments');
 const { canDelete } = require('../permissions');
 const { readId } = require('../validation/post');
 const { safeReturnTo } = require('../return-to');
+const { addImageLinks } = require('../image-links');
 const { requireLogin } = require('../middleware/auth');
 
 const router = express.Router();
@@ -68,7 +69,8 @@ function goBack(req, res) {
 
 // --- The two pages and what they do -------------------------------------------
 
-router.get(POST_ADDRESS, requireLogin, loadPost, (req, res) => {
+router.get(POST_ADDRESS, requireLogin, loadPost, async (req, res) => {
+  await addImageLinks([req.item]);
   res.render('delete', {
     title: 'Delete post',
     kind: 'post',
@@ -82,7 +84,8 @@ router.post(POST_ADDRESS, requireLogin, loadPost, async (req, res) => {
   goBack(req, res);
 });
 
-router.get(COMMENT_ADDRESS, requireLogin, loadComment, (req, res) => {
+router.get(COMMENT_ADDRESS, requireLogin, loadComment, async (req, res) => {
+  await addImageLinks([req.item]);
   res.render('delete', {
     title: 'Delete comment',
     kind: 'comment',
