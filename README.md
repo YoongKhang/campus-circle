@@ -10,7 +10,7 @@ CSC3074 Cloud Computing, Final Group Project, Group 8.
 
 ## Run it on your laptop
 
-1. Install **Node.js 24 LTS** (Long Term Support), **MySQL Community Server 8.4 LTS** and **Git**.
+1. Install **Node.js 24 LTS** (Long Term Support), version **24.16 or newer**, **MySQL Community Server 8.4 LTS** and **Git**. On Windows, Node.js 24.0 to 24.15 has a bug that can stop the app without any message.
 2. Open MySQL as root and create a database user for the app:
    ```sql
    CREATE USER 'cc_app'@'localhost' IDENTIFIED BY 'pick-a-password';
@@ -88,7 +88,55 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `test-support/` | Pretend versions of S3, MySQL and Parameter Store for them, and small test images |
 | `scripts/migrate.js` | Creates the database and applies the schema (safe to re-run) |
 | `scripts/seed.js` | Loads demo users, posts, follows and notifications |
+| `loadtest/feed.js` | The load test for k6: visitors who read the feed, posts and profiles, and like posts |
+| `loadtest/accounts.js` | Adds and removes the test accounts for it, and asks before it changes anything |
+| `loadtest/results.js` | Turns the raw data of a test into a table with one line for each minute |
+| `loadtest/results.test.js` | Automated tests for that table; `npm test` runs them too |
 | `certs/rds-global-bundle.pem` | Amazon's public certificate bundle for verifying RDS TLS (Transport Layer Security) |
+
+## Load test
+
+The load test shows that Auto Scaling adds servers when many people use the app, and removes them afterwards. It uses [k6](https://k6.io), which is a program of its own and not an npm package. The commands below are for PowerShell.
+
+| Size | Time | Visitors | Use |
+| --- | --- | --- | --- |
+| `check` | 1 minute | 5 | Does everything work? Run this first, every time |
+| `measure` | about 6 minutes | you choose | How much can the servers do? 1 minute of slow start, then 5 minutes steady |
+| `full` | 1 hour | you choose | From 2 to 4 servers and back: 3 minutes of slow start, 25 steady, 1 to stop, then 30 with 5 visitors |
+
+1. Choose a password of at least 12 characters and add the 20 test accounts. The script shows the database first, and changes nothing until you type `yes`:
+   ```powershell
+   $env:LOADTEST_PASSWORD = Read-Host "Test password"
+   node loadtest/accounts.js add
+   ```
+2. Start the app, then run the test in a second window. Set the password there too:
+   ```powershell
+   New-Item -ItemType Directory -Force ..\loadtest-results
+   $env:LOADTEST_PASSWORD = Read-Host "Test password"
+   k6 run -e SITE=http://localhost:3000 -e SIZE=check --out csv=..\loadtest-results\check.csv.gz loadtest/feed.js
+   ```
+   For the other sizes add the number of visitors, for example `-e SIZE=measure -e VISITORS=100`. Ctrl+C stops a test early, and k6 still shows its summary.
+3. Make the table with pages, errors, times and servers for each minute:
+   ```powershell
+   node loadtest/results.js ..\loadtest-results\check.csv.gz
+   ```
+4. Remove the test accounts, with their posts and likes:
+   ```powershell
+   node loadtest/accounts.js remove
+   Remove-Item Env:LOADTEST_PASSWORD
+   ```
+
+A page counts as good only if its status and its content are right. The test fails if less than 99% of the pages are good, and stops by itself below 90%. In `check`, and in the last 5 steady minutes of `full`, 95% of the pages must also arrive within 1 second.
+
+**On AWS** only the servers can reach the database. So add and remove the accounts on one of them, through Session Manager, and run k6 on the laptop with `SITE=http://<load balancer address>`:
+
+```bash
+bash
+cd /opt/campus-circle
+read -rsp "Test password: " LOADTEST_PASSWORD; export LOADTEST_PASSWORD
+CONFIG_SOURCE=ssm AWS_REGION=ap-southeast-1 node loadtest/accounts.js add
+CONFIG_SOURCE=ssm AWS_REGION=ap-southeast-1 node loadtest/accounts.js remove    # after the last test
+```
 
 ## Contract with the infrastructure (for the Cloud Architect)
 
