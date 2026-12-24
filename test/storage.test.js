@@ -79,14 +79,15 @@ test('an upload stops after the silence limit, twice, when S3 says nothing', asy
   assert.ok(time > 2 * SHORT.silence - 50 && time < 3 * SHORT.silence, `${time} ms`);
 });
 
-/** Reads the upload slowly: one piece, then a pause. */
-function readSlowly(s3, pause) {
+/** Reads the upload slowly: one piece, then a pause. After `slowFor` ms it reads at full speed. */
+function readSlowly(s3, pause, slowFor = Infinity) {
   s3.answer = async (req, res) => {
+    const start = performance.now();
     let bytes = 0;
     try {
       for await (const piece of req) {
         bytes += piece.length;
-        await wait(pause);
+        if (performance.now() - start < slowFor) await wait(pause);
       }
       s3.received = bytes;
       res.end();
@@ -99,8 +100,11 @@ function readSlowly(s3, pause) {
 test('a slow upload is not stopped while its data is moving', async (t) => {
   const silence = 1000;
   const s3 = await prepare(t, { limits: { ...SHORT, silence, upload: 20000 } });
-  readSlowly(s3, 30);
-  const image = { ...IMAGE, data: Buffer.alloc(5 * 1024 * 1024, 'picture ') };
+  // Linux takes several MB into its own network memory at once, and the app then sees
+  // no data moving until that is read. So the image is much larger than that memory,
+  // and the slow part ends before only the memory is left to read.
+  readSlowly(s3, 10, 3 * silence);
+  const image = { ...IMAGE, data: Buffer.alloc(40 * 1024 * 1024, 'picture ') };
   const start = performance.now();
   await storage.upload(KEY, image);
   assert.equal(s3.received, image.data.length);
