@@ -1,12 +1,13 @@
 <%- include('partials/header') %>
 <h1><%= profile.username %></h1>
-<div class="card">
+<div class="card profile-card">
+  <div class="profile-banner" aria-hidden="true"></div>
   <div class="card-body">
     <%- include('partials/avatar', { person: profile, large: true }) %>
     <p class="post-content"><%= profile.bio || 'No bio yet.' %></p>
-    <p>
-      <strong><%= profile.follower_count %></strong> <%= profile.follower_count === 1 ? 'follower' : 'followers' %>
-      · follows <strong><%= profile.following_count %></strong>
+    <p class="profile-stats">
+      <span><strong><%= profile.follower_count %></strong> <%= profile.follower_count === 1 ? 'follower' : 'followers' %></span>
+      <span><strong><%= profile.following_count %></strong> following</span>
     </p>
     <% if (isMe) { %>
       <div class="button-row">

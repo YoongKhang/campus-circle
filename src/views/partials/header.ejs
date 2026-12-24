@@ -1,8 +1,8 @@
 <%#
   Top of every page. A page may pass pageLayout:
     "column" one reading column (the normal choice)
-    "split"  rose block beside a form: sign up and log in
-    "hero"   the whole page is the rose block: welcome
+    "split"  picture beside a form: sign up and log in
+    "hero"   the whole page is the picture: welcome
 %>
 <%# currentUser is missing when the database is down, so read it through locals %>
 <%
@@ -17,11 +17,13 @@
   <title><%= title %> · <%= appName %></title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <%# preload fetches the font early, so the text does not change shape after the page appears %>
-  <link rel="preload" href="/vendor/plus-jakarta-sans-5.3.1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/vendor/space-grotesk-5.3.1.woff2" as="font" type="font/woff2" crossorigin>
   <link href="/vendor/bootstrap-5.3.3.min.css" rel="stylesheet">
   <link href="/css/app.css" rel="stylesheet">
   <%# Not deferred: it must be ready before anyone can click a button it guards %>
   <% if (user) { %><script src="/js/like.js"></script><% } %>
+  <%# The welcome, log in and sign up pages: a few students walk across the picture %>
+  <% if (pageLayout !== 'column') { %><script src="/js/campus-life.js" defer></script><% } %>
 </head>
 <body class="layout-<%= pageLayout %> <%= user ? 'signed-in' : '' %>">
 <a class="skip-link" href="#content">Skip to content</a>
@@ -29,27 +31,34 @@
   <div class="site-header-inner">
     <a class="brand" href="/"><%= appName %></a>
     <% if (user) { %>
-      <a class="site-user" href="/u/<%= user.username %>" title="Your profile">@<%= user.username %></a>
+      <form class="site-search" method="get" action="/people" role="search">
+        <%- include('icon', { icon: 'search' }) %>
+        <input type="search" name="q" placeholder="Search people" aria-label="Search people by username" autocomplete="off">
+      </form>
+      <a class="site-user" href="/u/<%= user.username %>" title="Your profile"><%- include('avatar', { person: user, large: false }) %><span>@<%= user.username %></span></a>
       <nav class="site-nav" aria-label="Main">
-        <a class="site-nav-item" href="/feed" <% if (title === 'Feed') { %>aria-current="page"<% } %>>
+        <a class="site-nav-item" title="Feed" href="/feed" <% if (title === 'Feed') { %>aria-current="page"<% } %>>
           <%- include('icon', { icon: 'home' }) %>Feed
         </a>
-        <a class="site-nav-item" href="/people" <% if (title === 'People') { %>aria-current="page"<% } %>>
+        <a class="site-nav-item" title="People" href="/people" <% if (title === 'People') { %>aria-current="page"<% } %>>
           <%- include('icon', { icon: 'people' }) %>People
         </a>
-        <a class="site-nav-item" href="/notifications" <% if (title === 'Notifications') { %>aria-current="page"<% } %>>
+        <a class="site-nav-item nav-compose" title="New post" href="/feed#postText">
+          <%- include('icon', { icon: 'plus' }) %><span>New post</span>
+        </a>
+        <a class="site-nav-item" title="Notifications" href="/notifications" <% if (title === 'Notifications') { %>aria-current="page"<% } %>>
           <%- include('icon', { icon: 'bell' }) %>Notifications
           <% if (user.unread_count > 0) { %>
             <span class="nav-count"><%= user.unread_count > 99 ? '99+' : user.unread_count %><span class="visually-hidden"> unread</span></span>
           <% } %>
         </a>
         <% if (user.role === 'admin') { %>
-          <a class="site-nav-item" href="/admin" <% if (title === 'Admin') { %>aria-current="page"<% } %>>
+          <a class="site-nav-item" title="Admin" href="/admin" <% if (title === 'Admin') { %>aria-current="page"<% } %>>
             <%- include('icon', { icon: 'shield' }) %>Admin
           </a>
         <% } %>
         <form method="post" action="/logout">
-          <button class="site-nav-item" type="submit"><%- include('icon', { icon: 'logout' }) %>Log out</button>
+          <button class="site-nav-item" type="submit" title="Log out"><%- include('icon', { icon: 'logout' }) %>Log out</button>
         </form>
       </nav>
     <% } else if (pageLayout === 'column' && !locals.hideMenu) { %>
@@ -60,4 +69,4 @@
     <% } %>
   </div>
 </header>
-<main id="content" class="<%= pageLayout === 'hero' ? 'rose-block' : '' %>">
+<main id="content" class="<%= pageLayout === 'hero' ? 'scene-block' : '' %>">
