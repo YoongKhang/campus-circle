@@ -22,7 +22,7 @@ async function create({ postId, userId, content }) {
 /** All comments on one post, oldest first, so they read like a conversation. */
 async function findByPost(postId) {
   return db.query(
-    `SELECT c.comment_id, c.content, c.created_at, u.username
+    `SELECT c.comment_id, c.user_id, c.content, c.created_at, u.username
      FROM comments c
      JOIN users u ON u.user_id = c.user_id
      WHERE c.post_id = ?
@@ -31,4 +31,24 @@ async function findByPost(postId) {
   );
 }
 
-module.exports = { create, findByPost };
+/** One comment, or null if it does not exist or belongs to a different post. */
+async function findOnPost(commentId, postId) {
+  const rows = await db.query(
+    `SELECT c.comment_id, c.user_id, c.content, c.created_at, u.username
+     FROM comments c
+     JOIN users u ON u.user_id = c.user_id
+     WHERE c.comment_id = ? AND c.post_id = ?`,
+    [commentId, postId]
+  );
+  return rows[0] || null;
+}
+
+/**
+ * Deletes a comment. Its notification stays: it does not show the comment's text,
+ * and its link to the post still works.
+ */
+async function remove(commentId) {
+  await db.query('DELETE FROM comments WHERE comment_id = ?', [commentId]);
+}
+
+module.exports = { create, findByPost, findOnPost, remove };

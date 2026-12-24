@@ -48,11 +48,14 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `src/middleware/auth.js` | Finds the current user; `requireLogin` and `requireAdmin` |
 | `src/middleware/same-origin.js` | Blocks forms sent from other websites |
 | `src/format-time.js` | Shows saved UTC times in Malaysia time |
-| `src/return-to.js` | Addresses of the pages that have a Like button. Like returns only to one of these, never to another website |
+| `src/return-to.js` | Addresses of the pages that show posts. Like, Delete and "Keep post" return only to one of these, never to another website |
+| `src/permissions.js` | Who may delete a post or comment: its writer and admins |
+| `config/restricted-words.json` | Words that flag a post for the admins. Restart the app after changing it |
+| `src/restricted-words.js` | Finds those words in a post, as whole words only |
 | `src/validation/signup.js` | Rules and messages for the sign-up form |
 | `src/validation/post.js` | Rules and messages for the post, comment and bio forms |
 | `src/models/users.js` | SQL for the `users` table, including profiles, the username search and the unread count in the navigation |
-| `src/models/posts.js` | SQL for the `posts` table, including one page of the feed or of a profile, and the like and comment counts |
+| `src/models/posts.js` | SQL for the `posts` table, including one page of the feed, of a profile or of the flagged posts, and the like and comment counts |
 | `src/models/comments.js` | SQL for the `comments` table |
 | `src/models/likes.js` | SQL for the `likes` table |
 | `src/models/follows.js` | SQL for the `follows` table |
@@ -64,10 +67,11 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `src/routes/profiles.js` | Profile pages, Follow and Unfollow, and editing your own bio |
 | `src/routes/people.js` | Search for people by username |
 | `src/routes/notifications.js` | Notifications page and "Mark all as read" |
-| `src/routes/admin.js` | Admin page |
+| `src/routes/delete.js` | The "Are you sure?" page, and deleting a post or comment |
+| `src/routes/admin.js` | Admin page: flagged posts and "Keep post" |
 | `src/routes/health.js` | `GET /health` for the load balancer |
 | `src/views/` | EJS pages; `partials/field.ejs` is one form field, reused by every form |
-| `src/public/` | Files sent to the browser as they are: `css/app.css` (all our own styles), `js/like.js` (makes a double-click on Like, Follow or "Mark all as read" count once) and the tab icon |
+| `src/public/` | Files sent to the browser as they are: `css/app.css` (all our own styles), `js/like.js` (makes a double-click on Like, Follow, Delete and similar buttons count once) and the tab icon |
 | `src/public/vendor/` | Copies of Bootstrap 5.3.3 (MIT licence) and the Plus Jakarta Sans font (SIL Open Font License), so pages do not depend on other websites |
 | `db/schema.sql` | The 7 tables, indexes and foreign keys |
 | `test/` | Automated tests |

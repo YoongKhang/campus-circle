@@ -5,8 +5,19 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { safeReturnTo } = require('../src/return-to');
 
-test('returns to our own pages that have a Like button', () => {
-  for (const address of ['/feed', '/feed?before=80', '/feed?after=12', '/posts/57', '/u/ben', '/u/mei_ling?before=80']) {
+test('returns to our own pages that show posts', () => {
+  const pages = [
+    '/feed',
+    '/feed?before=80',
+    '/feed?after=12',
+    '/posts/57',
+    '/u/ben',
+    '/u/mei_ling?before=80',
+    '/admin',
+    '/admin?before=80',
+    '/admin?after=12',
+  ];
+  for (const address of pages) {
     assert.strictEqual(safeReturnTo(address), address);
   }
 });
@@ -34,6 +45,19 @@ test('sends anything else to the feed', () => {
     '/u/ben@evil.example',
     '/u/ben?next=//evil.example',
     '/u/ben/follow',
+    '/admin/',
+    '/admin//evil.example',
+    '/admin@evil.example',
+    '/admin.evil.example',
+    '/admin?before=80&next=//evil.example',
+    '/admin?before=//evil.example',
+    '/admin?before=',
+    '/admin?next=//evil.example',
+    '/admin?before=80#//evil.example',
+    '/admin/posts/57/keep',
+    '//admin',
+    '/ADMIN',
+    '/posts/57/delete',
     '/logout',
     '',
     undefined,

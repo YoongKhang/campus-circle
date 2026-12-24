@@ -64,4 +64,10 @@ function returnToPost(req, res) {
   res.redirect(`${safeReturnTo(req.body?.returnTo)}#post-${req.post.post_id}`);
 }
 
+// Someone deleted the post after we found it above, so MySQL refuses a like or a
+// comment that points to it. Show "Not found", as for any other missing post.
+router.use((err, req, res, next) => {
+  next(err.code === 'ER_NO_REFERENCED_ROW_2' ? 'router' : err);
+});
+
 module.exports = router;

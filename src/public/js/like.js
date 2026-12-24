@@ -1,17 +1,18 @@
 'use strict';
 
 /*
-  Makes a double-click on Like, Follow or "Mark all as read" count once.
+  Makes a double-click on one of our buttons count once: Like, Follow, "Mark all as
+  read", Delete and "Keep post".
 
-  All of them reload the page. Like and Follow come back as their opposite: Unlike
-  or Unfollow. The second half of a double-click would then land on the new page
-  and undo the first, or open another post. So when one of these buttons has just
-  brought the reader back here (the address ends in #post-57, #follow or #read),
-  clicks do nothing for the first half second. That is the time Windows allows between
-  the two halves of a double-click.
+  All of them load a page, and the second half of a double-click lands on that new
+  page. There it could press something else: Unlike, "Delete post" on the "Are you
+  sure?" page, or "Keep post" on the next post, which has moved up. So when one of
+  these buttons has just brought the reader here, clicks do nothing for the first
+  half second. That is the time Windows allows between the two halves of a
+  double-click. The end of the address, such as #post-57 or #kept, tells us.
 */
 const DOUBLE_CLICK_MS = 500;
-const AFTER_A_BUTTON = /^#(post-\d+|follow|read)$/;
+const AFTER_A_BUTTON = /^#(post-\d+|follow|read|confirm|deleted|kept)$/;
 
 document.addEventListener('click', (event) => {
   // timeStamp is when the click happened, in milliseconds since the browser asked

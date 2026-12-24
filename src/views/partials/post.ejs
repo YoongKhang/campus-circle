@@ -1,8 +1,9 @@
 <%#
   One post, as a card. Pass:
     post      one row from src/models/posts.js
-    returnTo  the address of this page, so that Like can come back to it
+    returnTo  the address of this page, so that Like and Delete can come back to it
     isLink    true if clicking the card opens the post's own page
+    canKeep   true to show "Keep post" (Admin page only)
   Times are saved in UTC and shown in Malaysia time.
   After Like, the browser scrolls to the card's id. public/js/like.js needs it too.
 %>
@@ -17,6 +18,14 @@
       <time class="post-time" datetime="<%= post.created_at.toISOString() %>"><%= formatTime(post.created_at) %></time>
     </div>
     <p class="post-content"><%= post.content %></p>
+    <% if (post.is_flagged && currentUser.role === 'admin') { %>
+      <%# The word is not saved, so look for it again. The list may have changed. %>
+      <% const words = findRestrictedWords(post.content); %>
+      <p class="post-flag">
+        <%- include('icon', { icon: 'alert' }) %>
+        <span><strong>Flagged</strong> <%= words.length > 0 ? `for: ${words.join(', ')}` : 'earlier. The word is no longer on the list' %>. Only admins see this.</span>
+      </p>
+    <% } %>
     <div class="post-actions">
       <form class="like-form" method="post" action="/posts/<%= post.post_id %>/<%= liked ? 'unlike' : 'like' %>">
         <input type="hidden" name="returnTo" value="<%= returnTo %>">
@@ -29,6 +38,16 @@
         <a class="post-action stretched-link" href="/posts/<%= post.post_id %>"><%- include('icon', { icon: 'comment' }) %><%= commentCount %></a>
       <% } else { %>
         <span class="post-action"><%- include('icon', { icon: 'comment' }) %><%= commentCount %></span>
+      <% } %>
+      <% if (canDelete(currentUser, post)) { %>
+        <%# #confirm is for public/js/like.js: a double-click must not press the button on the next page %>
+        <a class="post-action delete-link" href="/posts/<%= post.post_id %>/delete?returnTo=<%= encodeURIComponent(returnTo) %>#confirm"><%- include('icon', { icon: 'trash' }) %>Delete<span class="visually-hidden"> post by <%= post.username %></span></a>
+      <% } %>
+      <% if (locals.canKeep) { %>
+        <form class="keep-form" method="post" action="/admin/posts/<%= post.post_id %>/keep">
+          <input type="hidden" name="returnTo" value="<%= returnTo %>">
+          <button class="post-action" type="submit"><%- include('icon', { icon: 'check' }) %>Keep post<span class="visually-hidden"> by <%= post.username %></span></button>
+        </form>
       <% } %>
     </div>
   </div>

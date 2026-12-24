@@ -8,9 +8,12 @@ const { createSessionMiddleware } = require('./middleware/session');
 const { loadUser } = require('./middleware/auth');
 const { sameOrigin } = require('./middleware/same-origin');
 const { formatTime } = require('./format-time');
+const { canDelete } = require('./permissions');
+const { findRestrictedWords } = require('./restricted-words');
 const healthRoutes = require('./routes/health');
 const authRoutes = require('./routes/auth');
 const feedRoutes = require('./routes/feed');
+const deleteRoutes = require('./routes/delete');
 const postRoutes = require('./routes/posts');
 const profileRoutes = require('./routes/profiles');
 const peopleRoutes = require('./routes/people');
@@ -39,6 +42,8 @@ function createApp(config) {
   app.locals.appName = 'Campus Circle';
   app.locals.servedBy = os.hostname();
   app.locals.formatTime = formatTime;
+  app.locals.canDelete = canDelete;
+  app.locals.findRestrictedWords = findRestrictedWords;
 
   // The order matters: Express runs these from top to bottom.
   // Health checks come first, so they never need a session or the database.
@@ -58,6 +63,7 @@ function createApp(config) {
 
   app.use(authRoutes);
   app.use(feedRoutes);
+  app.use(deleteRoutes); // before postRoutes, which shows "Not found" for a post that is gone
   app.use(postRoutes);
   app.use(profileRoutes);
   app.use(peopleRoutes);

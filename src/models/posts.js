@@ -7,6 +7,7 @@
  */
 const db = require('../db');
 const { readPage } = require('./page');
+const { findRestrictedWords } = require('../restricted-words');
 
 // The columns every page shows for a post, written once and reused below.
 // This is fixed text and must NEVER contain user input. User input goes only
@@ -14,7 +15,7 @@ const { readPage } = require('./page');
 // The counts are part of the same query, so a page of 20 posts still takes one
 // trip to MySQL. The first ? is the reader, for "have I liked this post?".
 const POST_COLUMNS = `
-    p.post_id, p.content, p.created_at, u.username,
+    p.post_id, p.user_id, p.content, p.is_flagged, p.created_at, u.username,
     (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.post_id) AS like_count,
     (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.post_id) AS comment_count,
     EXISTS (SELECT 1 FROM likes mine
@@ -62,19 +63,59 @@ const NEWER_BY_USER = `
   ORDER BY p.created_at ASC, p.post_id ASC
   LIMIT ?`;
 
+// Flagged posts, for the Admin page. No index helps here: MySQL reads posts from
+// the bookmark until it has a page of flagged ones. That is quick at our size (see
+// the report notes), and only admins open this page.
+const OLDER_FLAGGED = `
+  SELECT ${POST_COLUMNS}
+  FROM posts p
+  JOIN users u ON u.user_id = p.user_id
+  WHERE p.is_flagged = 1 AND p.post_id < ?
+  ORDER BY p.post_id DESC
+  LIMIT ?`;
+
+const NEWER_FLAGGED = `
+  SELECT ${POST_COLUMNS}
+  FROM posts p
+  JOIN users u ON u.user_id = p.user_id
+  WHERE p.is_flagged = 1 AND p.post_id > ?
+  ORDER BY p.post_id ASC
+  LIMIT ?`;
+
 const ONE_POST = `
   SELECT ${POST_COLUMNS}
   FROM posts p
   JOIN users u ON u.user_id = p.user_id
   WHERE p.post_id = ?`;
 
-/** Adds a post and returns its post_id. MySQL fills in created_at. */
+/**
+ * Adds a post and returns its post_id. MySQL fills in created_at. A post with a
+ * restricted word is saved like any other, but flagged for the admins.
+ */
 async function create({ userId, content }) {
-  const result = await db.query('INSERT INTO posts (user_id, content) VALUES (?, ?)', [
-    userId,
-    content,
-  ]);
+  const isFlagged = findRestrictedWords(content).length > 0;
+  const result = await db.query(
+    'INSERT INTO posts (user_id, content, is_flagged) VALUES (?, ?, ?)',
+    [userId, content, isFlagged]
+  );
   return result.insertId;
+}
+
+/**
+ * Deletes a post. MySQL deletes its comments, likes and notifications with it
+ * (ON DELETE CASCADE). Every deleted post goes through here, so anything else that
+ * belongs to a post, such as its image, must be removed here too.
+ *
+ * It is a transaction only for the second try after a deadlock, because people may
+ * be liking or unliking the post at the same moment.
+ */
+async function remove(postId) {
+  await db.transaction((query) => query('DELETE FROM posts WHERE post_id = ?', [postId]));
+}
+
+/** "Keep post": an admin has read it and it may stay. */
+async function clearFlag(postId) {
+  await db.query('UPDATE posts SET is_flagged = 0 WHERE post_id = ?', [postId]);
 }
 
 /** One post as `readerId` sees it, or null if it does not exist. */
@@ -95,4 +136,18 @@ async function findByUser(writerId, readerId, bookmarks) {
   return readPage({ older: OLDER_BY_USER, newer: NEWER_BY_USER, params, key: 'post_id' }, bookmarks);
 }
 
-module.exports = { create, findById, findFeed, findByUser };
+/** One page of flagged posts, as the admin `readerId` sees them. */
+async function findFlagged(readerId, bookmarks) {
+  const params = (bookmark, limit) => [readerId, bookmark, limit];
+  return readPage({ older: OLDER_FLAGGED, newer: NEWER_FLAGGED, params, key: 'post_id' }, bookmarks);
+}
+
+module.exports = {
+  create,
+  remove,
+  clearFlag,
+  findById,
+  findFeed,
+  findByUser,
+  findFlagged,
+};

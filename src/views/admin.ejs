@@ -1,9 +1,12 @@
 <%- include('partials/header') %>
-<h1>Admin</h1>
-<div class="card">
-  <div class="card-body">
-    <h2>Nothing to review</h2>
-    <p>Only admins can open this page. Flagged posts will appear here.</p>
-  </div>
-</div>
+<h1>Flagged posts</h1>
+<% if (page.items.length === 0) { %>
+  <p>Nothing to review. Posts that contain a restricted word will appear here.</p>
+<% } else { %>
+  <p>These posts contain a restricted word. Everyone can still see them. “Keep post” removes the flag.</p>
+<% } %>
+<% for (const post of page.items) { %>
+  <%- include('partials/post', { post, returnTo, isLink: true, canKeep: true }) %>
+<% } %>
+<%- include('partials/pages', { page, address: '/admin', what: 'posts' }) %>
 <%- include('partials/footer') %>

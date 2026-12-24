@@ -718,7 +718,22 @@ body:not(.signed-in) .brand {
   white-space: pre-wrap; /* keep the line breaks the writer typed */
 }
 
-/* Like and the number of comments, under a post. */
+/* The warning that admins see on a post with a restricted word. */
+.post-flag {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--cc-radius-field);
+  background: var(--cc-quiet);
+  overflow-wrap: anywhere;
+}
+
+.post-flag .icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Like, the number of comments and Delete, under a post. */
 .post-actions {
   display: flex;
   flex-wrap: wrap;
@@ -743,8 +758,10 @@ button.post-action:hover {
   color: var(--cc-ink);
 }
 
-/* In the feed the whole card is a link. This keeps the Like button above it. */
-.like-form {
+/* In the feed the whole card is a link. This keeps the other controls above it. */
+.like-form,
+.keep-form,
+.delete-link {
   position: relative;
   z-index: 2;
 }

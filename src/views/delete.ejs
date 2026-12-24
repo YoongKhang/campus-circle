@@ -1,0 +1,20 @@
+<%- include('partials/header') %>
+<h1>Are you sure?</h1>
+<p>
+  This deletes the <%= kind %> below<%= kind === 'post' ? ', with its comments and likes' : '' %>. It cannot be undone.
+</p>
+<div class="card">
+  <div class="card-body">
+    <div class="post-header">
+      <strong class="post-author"><%= item.username %></strong>
+      <time class="post-time" datetime="<%= item.created_at.toISOString() %>"><%= formatTime(item.created_at) %></time>
+    </div>
+    <p class="post-content"><%= item.content %></p>
+    <%# No action, so the form goes to the address of this page, with its ?returnTo=, as a POST %>
+    <form class="button-row" method="post">
+      <button class="btn btn-outline-danger" type="submit">Delete <%= kind %></button>
+      <a class="btn btn-outline-primary" href="<%= cancelTo %>">Cancel</a>
+    </form>
+  </div>
+</div>
+<%- include('partials/footer') %>
