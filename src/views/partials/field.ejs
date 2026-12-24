@@ -21,6 +21,7 @@
     id="<%= field.name %>"
     name="<%= field.name %>"
     rows="4"
+    <% if (field.placeholder) { %>placeholder="<%= field.placeholder %>"<% } %>
     <% if (describedBy) { %>aria-describedby="<%= describedBy %>"<% } %>
     <% if (field.error) { %>aria-invalid="true"<% } %>
     <% if (!field.optional) { %>required<% } %>><%= field.value || '' %></textarea>

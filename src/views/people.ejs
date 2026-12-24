@@ -17,15 +17,29 @@
 <% if (people.length === 0) { %>
   <p><%= search ? 'Nobody found. Check the spelling, or type fewer letters.' : 'Nobody else has joined yet.' %></p>
 <% } %>
+<% if (people.length > 0) { %>
+<div class="people-list">
 <% for (const person of people) { %>
-  <article class="card">
-    <div class="card-body">
-      <%# stretched-link is a Bootstrap class: it makes the whole card open this link %>
-      <a class="person-name stretched-link" href="/u/<%= person.username %>"><%- include('partials/avatar', { person: person, large: false }) %><%= person.username %></a>
-      <% if (person.followed_by_me) { %><span class="person-note">Following</span><% } %>
-      <% if (person.bio) { %><p class="post-content"><%= person.bio %></p><% } %>
+  <article class="person-row">
+    <%- include('partials/avatar', { person: person, large: false }) %>
+    <div class="person-text">
+      <%# stretched-link is a Bootstrap class: it makes the whole row open this link %>
+      <a class="person-name stretched-link" href="/u/<%= person.username %>"><%= person.username %></a>
+      <% if (person.bio) { %><p class="person-bio"><%= person.bio %></p><% } %>
     </div>
+    <%# Follow and Unfollow are the app's own forms. They bring you to the person's page. %>
+    <% if (person.followed_by_me) { %>
+      <form class="person-follow" method="post" action="/u/<%= person.username %>/unfollow">
+        <button class="btn btn-sm btn-following" type="submit">Following<span class="visually-hidden"> <%= person.username %>. Press to unfollow</span></button>
+      </form>
+    <% } else { %>
+      <form class="person-follow" method="post" action="/u/<%= person.username %>/follow">
+        <button class="btn btn-sm btn-follow" type="submit">Follow<span class="visually-hidden"> <%= person.username %></span></button>
+      </form>
+    <% } %>
   </article>
+<% } %>
+</div>
 <% } %>
 <% if (search && hasMore) { %>
   <p>These are the first 20. Type more letters to find someone else.</p>
