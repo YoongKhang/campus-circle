@@ -11,6 +11,7 @@
 const session = require('express-session');
 const MySQLStore = require('express-mysql-session')(session);
 const db = require('../db');
+const { logError } = require('../log');
 
 const COOKIE_NAME = 'cc.sid';
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -29,7 +30,9 @@ function createSessionMiddleware(secret) {
       clearExpired: false, // see startCleanup()
       disableTouch: true, // a login lasts 7 days, so do not write to MySQL on every page
     },
-    db.getPool() // share the app's connections instead of opening a second pool
+    // Share the app's connections instead of opening a second pool. Going through
+    // db.query() also gives session reads the same time limit as all other queries.
+    { query: async (sql, params) => [await db.query(sql, params)] }
   );
   startCleanup(store);
 
@@ -53,7 +56,7 @@ function createSessionMiddleware(secret) {
 function startCleanup(store) {
   const timer = setInterval(() => {
     store.clearExpiredSessions().catch((err) => {
-      console.error('Session clean-up failed, will try again:', err.code || err.message);
+      logError('Session clean-up failed, will try again', err);
     });
   }, CLEANUP_INTERVAL_MS);
   timer.unref(); // do not keep the process alive just for this timer

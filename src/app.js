@@ -7,6 +7,8 @@ const express = require('express');
 const { createSessionMiddleware } = require('./middleware/session');
 const { loadUser } = require('./middleware/auth');
 const { sameOrigin } = require('./middleware/same-origin');
+const { requestLog } = require('./middleware/request-log');
+const { notFound, handleError } = require('./middleware/errors');
 const { formatTime } = require('./format-time');
 const { canDelete } = require('./permissions');
 const { findRestrictedWords } = require('./restricted-words');
@@ -20,16 +22,6 @@ const avatarRoutes = require('./routes/avatar');
 const peopleRoutes = require('./routes/people');
 const notificationRoutes = require('./routes/notifications');
 const adminRoutes = require('./routes/admin');
-
-// Error codes that mean "MySQL cannot be reached", not "our code has a bug".
-const DATABASE_DOWN = new Set([
-  'ECONNREFUSED',
-  'ECONNRESET',
-  'ETIMEDOUT',
-  'EHOSTUNREACH',
-  'ENOTFOUND',
-  'PROTOCOL_CONNECTION_LOST',
-]);
 
 function createApp(config) {
   const app = express();
@@ -61,6 +53,9 @@ function createApp(config) {
   app.use('/vendor', express.static(path.join(publicDir, 'vendor'), { maxAge: '30d', immutable: true }));
   app.use(express.static(publicDir));
 
+  // After health checks and static files, so that those are not logged.
+  app.use(requestLog);
+
   app.use(sameOrigin);
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
   app.use(createSessionMiddleware(config.sessionSecret));
@@ -76,39 +71,8 @@ function createApp(config) {
   app.use(notificationRoutes);
   app.use(adminRoutes);
 
-  // 404 for anything not matched above.
-  app.use((req, res) => {
-    res.status(404).render('error', { title: 'Not found', message: 'That page does not exist.' });
-  });
-
-  // Central error handler: log the detail, show the user a friendly page.
-  // eslint-disable-next-line no-unused-vars
-  app.use((err, req, res, next) => {
-    // Log the stack, not the whole error object: database errors carry the full
-    // SQL, which can include password hashes and session IDs.
-    console.error(
-      `[${new Date().toISOString()}] ${req.method} ${req.path} ${err.code || ''}`,
-      err.stack || err
-    );
-
-    if (DATABASE_DOWN.has(err.code)) {
-      return res.status(503).render('error', {
-        title: 'We will be right back',
-        message: 'Campus Circle cannot reach its database at the moment. Please try again in a minute.',
-      });
-    }
-    // A form over the 100 KB limit set above, such as a whole essay pasted into a post.
-    if (err.type === 'entity.too.large') {
-      return res.status(413).render('error', {
-        title: 'That is too long',
-        message: 'The text you sent is too long to save. Go back, shorten it and try again.',
-      });
-    }
-    res.status(err.status || 500).render('error', {
-      title: 'Something went wrong',
-      message: 'Sorry, something went wrong on our side. Please try again.',
-    });
-  });
+  app.use(notFound); // anything not matched above
+  app.use(handleError);
 
   return app;
 }

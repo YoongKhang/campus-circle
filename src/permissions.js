@@ -11,4 +11,9 @@ function canDelete(user, item) {
   return user.role === 'admin' || item.user_id === user.user_id;
 }
 
-module.exports = { canDelete };
+/** For the log: do they delete it as the person who wrote it, or as an admin? */
+function actingAs(user, item) {
+  return item.user_id === user.user_id ? 'owner' : 'admin';
+}
+
+module.exports = { canDelete, actingAs };

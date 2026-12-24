@@ -45,10 +45,11 @@ async function findOnPost(commentId, postId) {
 
 /**
  * Deletes a comment. Its notification stays: it does not show the comment's text,
- * and its link to the post still works.
+ * and its link to the post still works. Returns false if the comment was already gone.
  */
 async function remove(commentId) {
-  await db.query('DELETE FROM comments WHERE comment_id = ?', [commentId]);
+  const result = await db.query('DELETE FROM comments WHERE comment_id = ?', [commentId]);
+  return result.affectedRows > 0;
 }
 
 module.exports = { create, findByPost, findOnPost, remove };

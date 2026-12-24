@@ -41,17 +41,20 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | Path | What it is |
 | --- | --- |
 | `src/server.js` | Starts the app, opens the database pool, shuts down cleanly on SIGTERM |
-| `src/app.js` | Express setup, routes, 404 and error pages |
+| `src/app.js` | Express setup and routes |
 | `src/connections.js` | How long idle connections stay open, and closing them when the app stops |
 | `src/config.js` | Reads settings from `.env` (laptop) or Parameter Store (EC2) |
-| `src/db.js` | MySQL connection pool, and transactions that save several changes together; TLS to RDS using `certs/rds-global-bundle.pem` |
+| `src/log.js` | Writes the log: one line of JSON (JavaScript Object Notation) for each event, without private data |
+| `src/db.js` | MySQL connection pool with a 10-second limit, and transactions that save several changes together; TLS to RDS using `certs/rds-global-bundle.pem` |
 | `src/passwords.js` | Hashes and checks passwords with bcrypt |
+| `src/middleware/request-log.js` | One log line for each request, and the code that links it to an error page |
+| `src/middleware/errors.js` | The error pages |
 | `src/middleware/session.js` | Login sessions stored in MySQL, and the clean-up of expired ones |
 | `src/middleware/auth.js` | Finds the current user; `requireLogin` and `requireAdmin` |
 | `src/middleware/same-origin.js` | Blocks forms sent from other websites |
 | `src/format-time.js` | Shows saved UTC times in Malaysia time |
 | `src/return-to.js` | Addresses of the pages that show posts. Like, Delete and "Keep post" return only to one of these, never to another website |
-| `src/permissions.js` | Who may delete a post or comment: its writer and admins |
+| `src/permissions.js` | Who may delete a post or comment (its writer and admins), and as which of the two |
 | `config/restricted-words.json` | Words that flag a post for the admins. Restart the app after changing it |
 | `src/restricted-words.js` | Finds those words in a post, as whole words only |
 | `src/storage.js` | Saves and deletes images in S3, with time limits, and signs the links to them |
@@ -82,7 +85,7 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `src/public/vendor/` | Copies of Bootstrap 5.3.3 (MIT licence) and the Plus Jakarta Sans font (SIL Open Font License), so pages do not depend on other websites |
 | `db/schema.sql` | The 7 tables, indexes and foreign keys |
 | `test/` | Automated tests |
-| `test-support/` | A pretend S3 and small test images for them |
+| `test-support/` | Pretend versions of S3, MySQL and Parameter Store for them, and small test images |
 | `scripts/migrate.js` | Creates the database and applies the schema (safe to re-run) |
 | `scripts/seed.js` | Loads demo users, posts, follows and notifications |
 | `certs/rds-global-bundle.pem` | Amazon's public certificate bundle for verifying RDS TLS (Transport Layer Security) |
@@ -124,10 +127,21 @@ These are the fixed points the network, security groups, IAM (Identity and Acces
 # Amazon Linux 2023 packages: nodejs24, nodejs24-npm, git (the app needs Node.js 24)
 cd /opt/campus-circle            # cloned at the tagged release, e.g. v1.0.0
 npm ci --omit=dev
-CONFIG_SOURCE=ssm AWS_REGION=ap-southeast-1 pm2 start src/server.js --name campus-circle --kill-timeout 11000
+CONFIG_SOURCE=ssm AWS_REGION=ap-southeast-1 pm2 start src/server.js --name campus-circle --kill-timeout 11000 --exp-backoff-restart-delay=100
 ```
 
 `--kill-timeout 11000` gives the app up to 11 seconds to stop. Without it PM2 (Process Manager 2) forces the app to quit after 1.6 seconds, which cuts off requests that are still running, such as an image upload. The app itself gives up after 10 seconds.
+
+`--exp-backoff-restart-delay=100` makes PM2 wait a little longer before each new try if the app keeps stopping. Without it PM2 gives up after about 15 quick restarts, and the app stays off.
+
+**Log files**, for the CloudWatch agent. `~` is the home folder of the Linux user that starts PM2, and `pm2 show campus-circle` prints the full paths:
+
+| File | Content |
+| --- | --- |
+| `~/.pm2/logs/campus-circle-out.log` | Everything the app logs, one JSON line for each event |
+| `~/.pm2/logs/campus-circle-error.log` | Only what Node.js itself prints, for example if a package is missing. Normally empty |
+
+Do not start PM2 with `--time`. It puts a date in front of each line, and CloudWatch then no longer recognises the JSON.
 
 **Loading the schema into RDS:** do this before the first login, which needs the `users` and `sessions` tables. RDS sits in private subnets, so run this from an instance inside the VPC (Virtual Private Cloud), for example through Session Manager:
 

@@ -7,11 +7,12 @@
 const express = require('express');
 const posts = require('../models/posts');
 const comments = require('../models/comments');
-const { canDelete } = require('../permissions');
+const { canDelete, actingAs } = require('../permissions');
 const { readId } = require('../validation/post');
 const { safeReturnTo } = require('../return-to');
 const { addImageLinks } = require('../image-links');
 const { requireLogin } = require('../middleware/auth');
+const { logAction } = require('../log');
 
 const router = express.Router();
 
@@ -80,7 +81,10 @@ router.get(POST_ADDRESS, requireLogin, loadPost, async (req, res) => {
 });
 
 router.post(POST_ADDRESS, requireLogin, loadPost, async (req, res) => {
-  await posts.remove(req.item.post_id);
+  const { post_id: post } = req.item;
+  // False if a second click, or somebody else, was faster.
+  const deleted = await posts.remove(post);
+  if (deleted) logAction(req, 'delete-post', { as: actingAs(req.user, req.item), post });
   goBack(req, res);
 });
 
@@ -95,7 +99,9 @@ router.get(COMMENT_ADDRESS, requireLogin, loadComment, async (req, res) => {
 });
 
 router.post(COMMENT_ADDRESS, requireLogin, loadComment, async (req, res) => {
-  await comments.remove(req.item.comment_id);
+  const { post_id: post, comment_id: comment } = req.item;
+  const deleted = await comments.remove(comment);
+  if (deleted) logAction(req, 'delete-comment', { as: actingAs(req.user, req.item), post, comment });
   goBack(req, res);
 });
 

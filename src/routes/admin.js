@@ -7,6 +7,7 @@ const { readId } = require('../validation/post');
 const { pageAddress, safeReturnTo } = require('../return-to');
 const { addImageLinks } = require('../image-links');
 const { requireAdmin } = require('../middleware/auth');
+const { logAction } = require('../log');
 
 const router = express.Router();
 
@@ -28,7 +29,8 @@ router.post('/admin/posts/:postId/keep', requireAdmin, async (req, res, next) =>
   const postId = readId(req.params.postId);
   if (!postId) return next();
 
-  await posts.clearFlag(postId);
+  const kept = await posts.clearFlag(postId);
+  if (kept) logAction(req, 'keep-post', { as: 'admin', post: postId });
   // The ending is for public/js/like.js: the next post moves up to where the button
   // was, and a double-click must not keep that one too, without anyone reading it.
   res.redirect(`${safeReturnTo(req.body?.returnTo)}#kept`);

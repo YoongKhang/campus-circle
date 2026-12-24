@@ -8,6 +8,7 @@
  * memory for five minutes and used again on other pages.
  */
 const { signLinks } = require('./storage');
+const { logError } = require('./log');
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 const PAUSE_MS = 30 * 1000;
@@ -50,7 +51,7 @@ async function linksFor(keys) {
     // Usually nobody is signed in to AWS. Wait before trying again, so that not
     // every page is slowed down and the log does not fill up.
     pausedUntil = now + PAUSE_MS;
-    console.error('Could not make image links, next try in 30 seconds:', err.name, err.message);
+    logError('Could not make image links, next try in 30 seconds', err);
   }
   return urls;
 }

@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const storage = require('../src/storage');
 const { addImageLinks, linkCount } = require('../src/image-links');
+const { catchLog } = require('../test-support/catch-log');
 const { startPretendS3 } = require('../test-support/pretend-s3');
 
 const MINUTE = 60 * 1000;
@@ -92,12 +93,11 @@ test('old links are cleared from memory', async (t) => {
 
 test('without a sign-in, pages get no links, and it is logged only every 30 seconds', async (t) => {
   await prepare(t);
-  const logged = t.mock.method(console, 'error', () => {});
-  t.mock.method(console, 'log', () => {});
+  const logged = catchLog(t);
   storage.initStorage({ region: 'ap-southeast-1', bucket: null });
   assert.equal(await linkTo('posts/2/a.jpg'), null);
   assert.equal(await linkTo('posts/2/a.jpg'), null);
-  assert.equal(logged.mock.callCount(), 1);
+  assert.equal(logged.filter((line) => line.type === 'error').length, 1);
 
   storage.initStorage({ region: 'ap-southeast-1', bucket: 'pretend-bucket' });
   assert.equal(await linkTo('posts/2/a.jpg'), null); // still waiting

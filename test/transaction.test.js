@@ -21,6 +21,7 @@ function pretendPool(t, fails = {}) {
     return [name];
   };
   const connection = {
+    connection: { stream: {} }, // the time limit is tested in db-limit.test.js
     beginTransaction: () => step('BEGIN'),
     commit: () => step('COMMIT'),
     rollback: () => step('ROLLBACK'),

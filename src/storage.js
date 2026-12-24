@@ -17,6 +17,7 @@ const {
   DeleteObjectCommand,
 } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
+const { log, logError } = require('./log');
 
 const LINK_LIFE_MS = 15 * 60 * 1000;
 const PIECE_BYTES = 64 * 1024;
@@ -44,6 +45,9 @@ let limits = LIMITS;
 /** The image could not be saved. Routes turn this into a message for the user. */
 class StorageError extends Error {}
 
+// The log shows only an error's code, not its message, so our own errors need one too.
+const problem = (message, code) => Object.assign(new Error(message), { code });
+
 /** Called once at the start. Without a bucket the app still works, but without images. */
 function initStorage({ region, bucket: name, limits: other = {} }) {
   limits = { ...LIMITS, ...other };
@@ -55,7 +59,7 @@ function initStorage({ region, bucket: name, limits: other = {} }) {
     requestHandler: { connectionTimeout: limits.connect },
     logger: QUIET,
   });
-  if (!bucket) console.log('S3_BUCKET is not set, so images are switched off');
+  if (!bucket) log('app', { message: 'S3_BUCKET is not set, so images are switched off' });
 }
 
 /** A new name for an image, such as posts/57/<random>.jpg. The user's file name is never used. */
@@ -86,7 +90,7 @@ async function upload(key, image) {
       )
     );
   } catch (err) {
-    console.error(`Could not save ${key} in S3:`, err.name, err.message);
+    logError('Could not save an image in S3', err, { image: key });
     throw new StorageError('The image could not be saved', { cause: err });
   }
 }
@@ -104,7 +108,7 @@ async function remove(key) {
       )
     );
   } catch (err) {
-    console.error(`Could not delete ${key} from S3, so it may stay there unused:`, err.name, err.message);
+    logError('Could not delete an image from S3, so it may stay there unused', err, { image: key });
   }
 }
 
@@ -139,7 +143,7 @@ function endOfSignIn(signIn) {
 }
 
 function checkBucket() {
-  if (!bucket) throw new Error('S3_BUCKET is not set');
+  if (!bucket) throw problem('S3_BUCKET is not set', 'NO_S3_BUCKET');
 }
 
 /** Hands over the data a piece at a time, and says so whenever S3 is ready for the next one. */
@@ -180,7 +184,7 @@ async function withTimeLimit(ms, work) {
       clearTimeout(timer);
       timer = setTimeout(() => {
         stop.abort();
-        reject(new Error(`gave up after ${ms / 1000} seconds`));
+        reject(problem(`gave up after ${ms / 1000} seconds`, 'S3_TOO_SLOW'));
       }, ms);
     };
   });

@@ -26,6 +26,9 @@ const PARAMS = {
   'session/secret': 'SESSION_SECRET', // SecureString
 };
 
+/** A setting is missing or cannot be read. Its message may be logged, so it never contains a value. */
+class SettingsError extends Error {}
+
 async function loadFromParameterStore(region) {
   const { SSMClient, GetParameterCommand } = require('@aws-sdk/client-ssm');
   const client = new SSMClient({ region });
@@ -37,7 +40,7 @@ async function loadFromParameterStore(region) {
       const res = await client.send(new GetParameterCommand({ Name, WithDecryption: true }));
       values[key] = res.Parameter.Value;
     } catch (err) {
-      throw new Error(`Could not read ${Name} from Parameter Store: ${err.name}: ${err.message}`);
+      throw new SettingsError(`Could not read ${Name} from Parameter Store: ${err.code || err.name}`);
     }
   }
   return values;
@@ -53,13 +56,13 @@ async function loadConfig() {
   if (source === 'ssm') {
     Object.assign(raw, await loadFromParameterStore(region));
   } else if (source !== 'env') {
-    throw new Error(`CONFIG_SOURCE must be "env" or "ssm", got "${source}"`);
+    throw new SettingsError('CONFIG_SOURCE must be "env" or "ssm"');
   }
 
   const required = ['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'SESSION_SECRET'];
   const missing = required.filter((k) => !raw[k]);
   if (missing.length) {
-    throw new Error(`Missing settings: ${missing.join(', ')} (source: ${source})`);
+    throw new SettingsError(`Missing settings: ${missing.join(', ')} (source: ${source})`);
   }
 
   // RDS connections use TLS by default on AWS; locally it is off unless asked for.
@@ -82,4 +85,4 @@ async function loadConfig() {
   };
 }
 
-module.exports = { loadConfig, PARAM_PREFIX, PARAMS };
+module.exports = { loadConfig, SettingsError, PARAM_PREFIX, PARAMS };

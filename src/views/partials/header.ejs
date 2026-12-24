@@ -52,7 +52,7 @@
           <button class="site-nav-item" type="submit"><%- include('icon', { icon: 'logout' }) %>Log out</button>
         </form>
       </nav>
-    <% } else if (pageLayout === 'column') { %>
+    <% } else if (pageLayout === 'column' && !locals.hideMenu) { %>
       <nav class="site-nav" aria-label="Main">
         <a class="site-nav-item" href="/login">Log in</a>
         <a class="site-nav-item" href="/signup">Sign up</a>

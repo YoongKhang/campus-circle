@@ -7,6 +7,7 @@
  */
 const db = require('../db');
 const storage = require('../storage');
+const { logError } = require('../log');
 const { readPage } = require('./page');
 const { findRestrictedWords } = require('../restricted-words');
 
@@ -133,7 +134,7 @@ async function undoCreate(postId) {
     await db.query('DELETE FROM posts WHERE post_id = ?', [postId]);
   } catch (err) {
     // Only log it, so that the user still gets the message about the first problem.
-    console.error(`Could not remove post ${postId} after its image failed:`, err.code || err.message);
+    logError('Could not remove a post after its image failed', err, { post: postId });
   }
 }
 
@@ -145,20 +146,27 @@ async function undoCreate(postId) {
  * that is being added at this moment is either found here, or addImage() above
  * notices that the post is gone. The transaction also gives a second try after a
  * deadlock, because people may be liking the post at the same moment.
+ *
+ * Returns false if the post was already gone.
  */
 async function remove(postId) {
-  const imageKey = await db.transaction(async (query) => {
+  const post = await db.transaction(async (query) => {
     const rows = await query('SELECT image_key FROM posts WHERE post_id = ? FOR UPDATE', [postId]);
     await query('DELETE FROM posts WHERE post_id = ?', [postId]);
-    return rows[0]?.image_key;
+    return rows[0];
   });
   // Only now: the database connection is free again while we wait for S3.
-  if (imageKey) await storage.remove(imageKey);
+  if (post?.image_key) await storage.remove(post.image_key);
+  return Boolean(post);
 }
 
-/** "Keep post": an admin has read it and it may stay. */
+/** "Keep post": an admin has read it and it may stay. Returns false if it had no flag. */
 async function clearFlag(postId) {
-  await db.query('UPDATE posts SET is_flagged = 0 WHERE post_id = ?', [postId]);
+  const result = await db.query(
+    'UPDATE posts SET is_flagged = 0 WHERE post_id = ? AND is_flagged = 1',
+    [postId]
+  );
+  return result.affectedRows > 0;
 }
 
 /** One post as `readerId` sees it, or null if it does not exist. */

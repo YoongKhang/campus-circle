@@ -3,6 +3,8 @@
   <div class="card-body">
     <h1><%= title %></h1>
     <p><%= message %></p>
+    <%# This code is also in the log. Keep it: it is how we find what went wrong %>
+    <% if (locals.code) { %><p>If it happens again, tell us this code: <strong><%= code %></strong></p><% } %>
     <a class="btn btn-primary" href="/">Back to home</a>
   </div>
 </div>

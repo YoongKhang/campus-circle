@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const storage = require('../src/storage');
+const { catchLog } = require('../test-support/catch-log');
 const { startPretendS3, refuse } = require('../test-support/pretend-s3');
 
 const IMAGE = { data: Buffer.alloc(300 * 1024, 'picture '), type: 'image/jpeg', extension: 'jpg' };
@@ -15,9 +16,7 @@ const SHORT = { connect: 300, silence: 300, upload: 1500, remove: 400, links: 30
 async function prepare(t, { limits = SHORT, bucket = 'pretend-bucket' } = {}) {
   const s3 = await startPretendS3();
   t.after(() => s3.stop());
-  s3.logged = [];
-  t.mock.method(console, 'error', (...words) => s3.logged.push(words.join(' ')));
-  t.mock.method(console, 'log', () => {});
+  s3.logged = catchLog(t);
   storage.initStorage({ region: 'ap-southeast-1', bucket, limits });
   return s3;
 }
@@ -66,7 +65,7 @@ test('an error inside S3 is tried once more, a refusal is not', async (t) => {
   s3.answer = (req, res) => refuse(res, 403, 'AccessDenied');
   await assert.rejects(storage.upload(KEY, IMAGE), storage.StorageError);
   assert.equal(s3.requests.length, 3);
-  assert.match(s3.logged.at(-1), /AccessDenied/);
+  assert.equal(s3.logged.at(-1).error, 'AccessDenied');
 });
 
 test('an upload stops after the silence limit, twice, when S3 says nothing', async (t) => {
@@ -138,7 +137,11 @@ test('a problem while deleting is logged and not thrown', async (t) => {
   s3.stop();
   await storage.remove(KEY);
   assert.equal(s3.logged.length, 3);
-  for (const line of s3.logged) assert.match(line, /Could not delete posts\/57\/test\.jpg/);
+  for (const line of s3.logged) {
+    assert.match(line.message, /^Could not delete an image/);
+    assert.equal(line.image, KEY);
+  }
+  assert.equal(s3.logged[1].errorCode, 'S3_TOO_SLOW');
 });
 
 test('without a bucket, uploading fails at once and deleting only logs', async (t) => {

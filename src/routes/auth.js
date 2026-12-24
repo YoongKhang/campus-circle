@@ -6,6 +6,7 @@ const { hashPassword, checkPassword } = require('../passwords');
 const { validateSignup, text } = require('../validation/signup');
 const { requireVisitor } = require('../middleware/auth');
 const { startSession, endSession } = require('../middleware/session');
+const { logAction } = require('../log');
 
 const router = express.Router();
 
@@ -45,6 +46,7 @@ router.post('/signup', requireVisitor, async (req, res) => {
   }
 
   await startSession(req, userId);
+  logAction(req, 'sign-up', { user: userId });
   res.redirect('/feed');
 });
 
@@ -74,6 +76,9 @@ router.post('/login', requireVisitor, async (req, res) => {
   const user = await users.findByLogin(login);
   const correct = await checkPassword(password, user?.password_hash);
   if (!correct) {
+    // Never log what was typed: people sometimes type their password in the name box.
+    // The number of an existing account shows if somebody is guessing its password.
+    logAction(req, 'log-in-failed', { account: user?.user_id });
     // One message for both cases, so it does not reveal which accounts exist.
     return showLogin(res, {
       status: 401,
@@ -83,6 +88,7 @@ router.post('/login', requireVisitor, async (req, res) => {
   }
 
   await startSession(req, user.user_id);
+  logAction(req, 'log-in', { user: user.user_id });
   res.redirect('/feed');
 });
 
