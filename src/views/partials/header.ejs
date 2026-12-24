@@ -20,7 +20,7 @@
   <link rel="preload" href="/vendor/plus-jakarta-sans-5.3.1.woff2" as="font" type="font/woff2" crossorigin>
   <link href="/vendor/bootstrap-5.3.3.min.css" rel="stylesheet">
   <link href="/css/app.css" rel="stylesheet">
-  <%# Not deferred: it must be ready before anyone can click Like or Follow %>
+  <%# Not deferred: it must be ready before anyone can click a button it guards %>
   <% if (user) { %><script src="/js/like.js"></script><% } %>
 </head>
 <body class="layout-<%= pageLayout %> <%= user ? 'signed-in' : '' %>">
@@ -36,6 +36,12 @@
         </a>
         <a class="site-nav-item" href="/people" <% if (title === 'People') { %>aria-current="page"<% } %>>
           <%- include('icon', { icon: 'people' }) %>People
+        </a>
+        <a class="site-nav-item" href="/notifications" <% if (title === 'Notifications') { %>aria-current="page"<% } %>>
+          <%- include('icon', { icon: 'bell' }) %>Notifications
+          <% if (user.unread_count > 0) { %>
+            <span class="nav-count"><%= user.unread_count > 99 ? '99+' : user.unread_count %><span class="visually-hidden"> unread</span></span>
+          <% } %>
         </a>
         <% if (user.role === 'admin') { %>
           <a class="site-nav-item" href="/admin" <% if (title === 'Admin') { %>aria-current="page"<% } %>>

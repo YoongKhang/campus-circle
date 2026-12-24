@@ -22,11 +22,11 @@
 </div>
 
 <h2>Posts</h2>
-<% if (page.posts.length === 0) { %>
+<% if (page.items.length === 0) { %>
   <p>No posts yet.</p>
 <% } %>
-<% for (const post of page.posts) { %>
+<% for (const post of page.items) { %>
   <%- include('partials/post', { post, returnTo, isLink: true }) %>
 <% } %>
-<%- include('partials/pages', { page, address }) %>
+<%- include('partials/pages', { page, address, what: 'posts' }) %>
 <%- include('partials/footer') %>

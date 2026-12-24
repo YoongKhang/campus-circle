@@ -75,18 +75,62 @@ async function query(sql, params = []) {
 }
 
 /**
- * The same, but tries once more if MySQL reports a deadlock. That happens when
- * two requests to add and remove the same like or follow arrive at one moment and
- * each waits for the other. MySQL cancels one of them completely, so sending it
- * again is safe.
+ * Runs several queries as one transaction: either all of them are saved, or none.
+ *
+ *   await db.transaction(async (query) => {
+ *     await query('INSERT ...', [...]);
+ *     await query('INSERT ...', [...]);
+ *   });
+ *
+ * Inside, use only the `query` that is passed in. A transaction belongs to one
+ * connection, and db.query() could take a different one from the pool.
+ *
+ * If MySQL reports a deadlock, everything runs once more. That happens when, for
+ * example, a like and an unlike of the same post arrive at one moment and each
+ * waits for the other. MySQL has then undone all of it, so starting again is safe.
  */
-async function queryWithRetry(sql, params) {
+async function transaction(work) {
   try {
-    return await query(sql, params);
+    return await runTransaction(work);
   } catch (err) {
     if (err.code !== 'ER_LOCK_DEADLOCK') throw err;
-    return query(sql, params);
+    return runTransaction(work);
   }
+}
+
+async function runTransaction(work) {
+  const connection = await getPool().getConnection();
+  const query = async (sql, params = []) => {
+    const [rows] = await connection.query(sql, params);
+    return rows;
+  };
+
+  try {
+    await connection.beginTransaction();
+    const result = await work(query);
+    await connection.commit();
+    connection.release();
+    return result;
+  } catch (err) {
+    await undo(connection);
+    throw err;
+  }
+}
+
+/**
+ * Undoes a failed transaction and gives the connection back to the pool. The pool
+ * has only 10, so keeping one after each error would soon stop the whole app.
+ */
+async function undo(connection) {
+  try {
+    await connection.rollback();
+  } catch {
+    // The connection is probably broken, and its transaction may still be open.
+    // Throw it away, so the next request cannot get it. The pool opens a new one.
+    connection.destroy();
+    return;
+  }
+  connection.release();
 }
 
 async function closePool() {
@@ -94,4 +138,4 @@ async function closePool() {
   pool = null;
 }
 
-module.exports = { initPool, getPool, query, queryWithRetry, closePool, connectionOptions };
+module.exports = { initPool, getPool, query, transaction, closePool, connectionOptions };

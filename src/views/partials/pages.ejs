@@ -1,11 +1,12 @@
 <%#
-  The "Newer posts" and "Older posts" buttons. Pass:
-    page     what findFeed or findByUser in src/models/posts.js returned
+  The "Newer" and "Older" buttons under a list. Pass:
+    page     what readPage in src/models/page.js returned
     address  the page without a bookmark, such as /feed
+    what     what the list shows, such as "posts"
 %>
-<% if (page.hasNewer || page.hasOlder) { %>
-  <nav class="button-row" aria-label="Pages of posts">
-    <% if (page.hasNewer) { %><a class="btn btn-outline-primary" href="<%= address %>?after=<%= page.posts[0].post_id %>">Newer posts</a><% } %>
-    <% if (page.hasOlder) { %><a class="btn btn-outline-primary" href="<%= address %>?before=<%= page.posts[page.posts.length - 1].post_id %>">Older posts</a><% } %>
+<% if (page.newerThan || page.olderThan) { %>
+  <nav class="button-row" aria-label="Pages of <%= what %>">
+    <% if (page.newerThan) { %><a class="btn btn-outline-primary" href="<%= address %>?after=<%= page.newerThan %>">Newer <%= what %></a><% } %>
+    <% if (page.olderThan) { %><a class="btn btn-outline-primary" href="<%= address %>?before=<%= page.olderThan %>">Older <%= what %></a><% } %>
   </nav>
 <% } %>

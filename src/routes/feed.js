@@ -2,7 +2,7 @@
 
 const express = require('express');
 const posts = require('../models/posts');
-const { validatePost, readPostId } = require('../validation/post');
+const { validatePost, readId } = require('../validation/post');
 const { pageAddress } = require('../return-to');
 const { requireLogin } = require('../middleware/auth');
 
@@ -19,7 +19,7 @@ async function showFeed(req, res, { before = null, after = null, values = {}, er
   const isFirstPage = !before && !after;
 
   // Nothing beyond this bookmark, for example because those posts were deleted.
-  if (!isFirstPage && page.posts.length === 0) return res.redirect('/feed');
+  if (!isFirstPage && page.items.length === 0) return res.redirect('/feed');
 
   const failed = Object.keys(errors).length > 0;
   res.status(failed ? 422 : 200).render('feed', {
@@ -36,8 +36,8 @@ async function showFeed(req, res, { before = null, after = null, values = {}, er
 // counts as no bookmark, which shows the first page.
 router.get('/feed', requireLogin, (req, res) =>
   showFeed(req, res, {
-    before: readPostId(req.query.before),
-    after: readPostId(req.query.after),
+    before: readId(req.query.before),
+    after: readId(req.query.after),
   })
 );
 

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Checks the text of posts, comments and bios, and post numbers in addresses.
+ * Checks the text of posts, comments and bios, and row numbers in addresses.
  * Like validateSignup, the form checks return the cleaned values and a message
  * for each field that needs fixing.
  */
@@ -45,12 +45,12 @@ function validateBio(body = {}) {
 }
 
 /**
- * Reads a post number from an address. Anyone can edit an address, so anything
- * except a positive whole number gives null.
+ * Reads the number of a post or a notification from an address or a hidden field.
+ * Anyone can change those, so anything except a positive whole number gives null.
  */
-function readPostId(value) {
-  const postId = /^\d+$/.test(text(value)) ? Number(value) : 0;
-  return postId > 0 && Number.isSafeInteger(postId) ? postId : null;
+function readId(value) {
+  const id = /^\d+$/.test(text(value)) ? Number(value) : 0;
+  return id > 0 && Number.isSafeInteger(id) ? id : null;
 }
 
-module.exports = { validatePost, validateComment, validateBio, readPostId };
+module.exports = { validatePost, validateComment, validateBio, readId };

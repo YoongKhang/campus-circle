@@ -5,7 +5,7 @@ const express = require('express');
 const posts = require('../models/posts');
 const comments = require('../models/comments');
 const likes = require('../models/likes');
-const { validateComment, readPostId } = require('../validation/post');
+const { validateComment, readId } = require('../validation/post');
 const { safeReturnTo } = require('../return-to');
 const { requireLogin } = require('../middleware/auth');
 
@@ -14,7 +14,7 @@ const router = express.Router();
 // Runs before every route below. It finds the post, or leaves this file, and
 // Express then reaches the "Not found" page in app.js.
 router.use('/posts/:postId', requireLogin, async (req, res, next) => {
-  const postId = readPostId(req.params.postId);
+  const postId = readId(req.params.postId);
   req.post = postId ? await posts.findById(postId, req.user.user_id) : null;
   next(req.post ? undefined : 'router');
 });

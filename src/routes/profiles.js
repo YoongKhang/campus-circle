@@ -6,7 +6,7 @@ const users = require('../models/users');
 const posts = require('../models/posts');
 const follows = require('../models/follows');
 const { isUsername } = require('../validation/signup');
-const { validateBio, readPostId } = require('../validation/post');
+const { validateBio, readId } = require('../validation/post');
 const { pageAddress } = require('../return-to');
 const { requireLogin } = require('../middleware/auth');
 
@@ -24,13 +24,13 @@ router.use('/u/:username', requireLogin, async (req, res, next) => {
 router.get('/u/:username', async (req, res) => {
   const { profile } = req;
   const address = `/u/${profile.username}`;
-  const before = readPostId(req.query.before);
-  const after = readPostId(req.query.after);
+  const before = readId(req.query.before);
+  const after = readId(req.query.after);
 
   const page = await posts.findByUser(profile.user_id, req.user.user_id, { before, after });
 
   // Nothing beyond this bookmark, for example because those posts were deleted.
-  if ((before || after) && page.posts.length === 0) return res.redirect(address);
+  if ((before || after) && page.items.length === 0) return res.redirect(address);
 
   res.render('profile', {
     title: `@${profile.username}`,

@@ -22,11 +22,11 @@
   </div>
 <% } %>
 
-<% for (const post of page.posts) { %>
+<% for (const post of page.items) { %>
   <%- include('partials/post', { post, returnTo, isLink: true }) %>
 <% } %>
 
-<% if (page.posts.length === 0) { %>
+<% if (page.items.length === 0) { %>
   <div class="card">
     <div class="card-body">
       <h2>Your feed is empty</h2>
@@ -36,5 +36,5 @@
   </div>
 <% } %>
 
-<%- include('partials/pages', { page, address: '/feed' }) %>
+<%- include('partials/pages', { page, address: '/feed', what: 'posts' }) %>
 <%- include('partials/footer') %>

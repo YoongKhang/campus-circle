@@ -42,7 +42,7 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `src/server.js` | Starts the app, opens the database pool, shuts down cleanly on SIGTERM |
 | `src/app.js` | Express setup, routes, 404 and error pages |
 | `src/config.js` | Reads settings from `.env` (laptop) or Parameter Store (EC2) |
-| `src/db.js` | MySQL connection pool; TLS to RDS using `certs/rds-global-bundle.pem` |
+| `src/db.js` | MySQL connection pool, and transactions that save several changes together; TLS to RDS using `certs/rds-global-bundle.pem` |
 | `src/passwords.js` | Hashes and checks passwords with bcrypt |
 | `src/middleware/session.js` | Login sessions stored in MySQL, and the clean-up of expired ones |
 | `src/middleware/auth.js` | Finds the current user; `requireLogin` and `requireAdmin` |
@@ -51,20 +51,23 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `src/return-to.js` | Addresses of the pages that have a Like button. Like returns only to one of these, never to another website |
 | `src/validation/signup.js` | Rules and messages for the sign-up form |
 | `src/validation/post.js` | Rules and messages for the post, comment and bio forms |
-| `src/models/users.js` | SQL for the `users` table, including profiles and the username search |
+| `src/models/users.js` | SQL for the `users` table, including profiles, the username search and the unread count in the navigation |
 | `src/models/posts.js` | SQL for the `posts` table, including one page of the feed or of a profile, and the like and comment counts |
 | `src/models/comments.js` | SQL for the `comments` table |
 | `src/models/likes.js` | SQL for the `likes` table |
 | `src/models/follows.js` | SQL for the `follows` table |
+| `src/models/notifications.js` | SQL for the `notifications` table |
+| `src/models/page.js` | Reads one page of a long list, for the feed, profiles and notifications |
 | `src/routes/auth.js` | Sign up, log in and log out |
 | `src/routes/feed.js` | Welcome page, feed and new posts |
 | `src/routes/posts.js` | One post's own page, comments, Like and Unlike |
 | `src/routes/profiles.js` | Profile pages, Follow and Unfollow, and editing your own bio |
 | `src/routes/people.js` | Search for people by username |
+| `src/routes/notifications.js` | Notifications page and "Mark all as read" |
 | `src/routes/admin.js` | Admin page |
 | `src/routes/health.js` | `GET /health` for the load balancer |
 | `src/views/` | EJS pages; `partials/field.ejs` is one form field, reused by every form |
-| `src/public/` | Files sent to the browser as they are: `css/app.css` (all our own styles), `js/like.js` (makes a double-click on Like or Follow count once) and the tab icon |
+| `src/public/` | Files sent to the browser as they are: `css/app.css` (all our own styles), `js/like.js` (makes a double-click on Like, Follow or "Mark all as read" count once) and the tab icon |
 | `src/public/vendor/` | Copies of Bootstrap 5.3.3 (MIT licence) and the Plus Jakarta Sans font (SIL Open Font License), so pages do not depend on other websites |
 | `db/schema.sql` | The 7 tables, indexes and foreign keys |
 | `test/` | Automated tests |

@@ -33,7 +33,7 @@
   --cc-radius: 16px;
   --cc-radius-field: 12px;
   --cc-control-height: 44px; /* comfortable to tap */
-  --cc-bar-height: 64px; /* bottom navigation on phones */
+  --cc-bar-height: 64px; /* bottom navigation on phones and tablets */
 
   /* Hand our choices to Bootstrap through its own variables. */
   --bs-body-font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -318,6 +318,8 @@ body:not(.signed-in) .brand {
 }
 
 .site-user {
+  flex: 1 1 0; /* takes the space the links leave, so a long name is shortened */
+  max-width: max-content;
   overflow: hidden;
   color: var(--cc-ink-soft);
   font-weight: 600;
@@ -363,8 +365,24 @@ body:not(.signed-in) .brand {
   color: #ffffff;
 }
 
-/* Phones: the same navigation moves to the bottom, in reach of a thumb. */
-@media (max-width: 767.98px) {
+/* The number of unread notifications. */
+.nav-count {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--cc-rose);
+  color: #ffffff;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.site-nav-item[aria-current="page"] .nav-count {
+  background: #ffffff;
+  color: var(--cc-rose);
+}
+
+/* Phones and tablets: the same navigation moves to the bottom, in reach of a
+   thumb. An admin's five links do not fit beside the name below 992px. */
+@media (max-width: 991.98px) {
   .signed-in {
     padding-bottom: var(--cc-bar-height); /* so the bar never covers the page */
   }
@@ -376,23 +394,37 @@ body:not(.signed-in) .brand {
     left: 0;
     z-index: 10;
     flex-wrap: nowrap;
+    gap: 0;
     height: var(--cc-bar-height);
-    padding: 4px 8px;
+    padding: 4px;
     border-top: 1px solid var(--cc-border);
     background: var(--cc-card);
   }
 
+  /* Longer words get more room, so that all five fit on a 320px phone. */
   .signed-in .site-nav > * {
-    flex: 1;
+    flex: 1 1 auto;
+    width: auto;
   }
 
   .signed-in .site-nav-item {
+    position: relative;
     flex-direction: column;
     gap: 2px;
-    width: 100%;
+    min-width: var(--cc-control-height);
     min-height: 56px;
-    padding: 4px;
-    font-size: 0.8125rem;
+    padding: 4px 2px;
+    font-size: min(0.8125rem, 4.2vw); /* enlarged text stops growing when the bar is full */
+  }
+
+  .signed-in .site-nav button {
+    width: 100%;
+  }
+
+  .nav-count {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 4px); /* on the corner of the bell */
   }
 }
 
@@ -635,6 +667,50 @@ body:not(.signed-in) .brand {
 
 .post-time {
   color: var(--cc-ink-soft);
+}
+
+/* An unread notification has the word "New", bold text and a line at the side, so
+   it does not depend on seeing colour. */
+.notification-unread {
+  border-left: 4px solid var(--cc-rose);
+}
+
+.notification-unread .card-body {
+  padding-left: 21px; /* 3px less, because the line is 3px wider than a normal edge */
+}
+
+.mark-read {
+  margin-bottom: 16px;
+}
+
+.notification-new {
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--cc-rose);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.notification-link {
+  color: var(--cc-ink);
+  overflow-wrap: anywhere; /* a 30-letter username must not widen the page */
+  text-decoration: none;
+}
+
+.notification-link:hover {
+  text-decoration: underline;
+}
+
+.notification-link strong,
+.notification-unread .notification-link {
+  font-weight: 600;
+}
+
+.notification .post-time {
+  display: block;
+  margin-top: 4px;
 }
 
 .post-content {

@@ -1,0 +1,26 @@
+<%- include('partials/header') %>
+<h1>Notifications</h1>
+<% const actions = { like: 'liked your post', comment: 'commented on your post', follow: 'followed you' }; %>
+<% if (newestUnread) { %>
+  <form class="mark-read" method="post" action="/notifications/read">
+    <%# The newest one when this page was made. Any that arrive later stay unread. %>
+    <input type="hidden" name="upTo" value="<%= newestUnread %>">
+    <button class="btn btn-outline-primary" type="submit">Mark all as read</button>
+  </form>
+<% } %>
+
+<% if (page.items.length === 0) { %>
+  <p>Nothing here yet. You will be told when someone likes your post, comments on it or follows you.</p>
+<% } %>
+<% for (const item of page.items) { %>
+  <article class="card notification <%= item.is_read ? '' : 'notification-unread' %>">
+    <div class="card-body">
+      <% if (!item.is_read) { %><span class="notification-new">New</span><% } %>
+      <%# stretched-link is a Bootstrap class: it makes the whole card open this link %>
+      <a class="notification-link stretched-link" href="<%= item.type === 'follow' ? `/u/${item.actor}` : `/posts/${item.post_id}` %>"><strong><%= item.actor %></strong> <%= actions[item.type] %></a>
+      <time class="post-time" datetime="<%= item.created_at.toISOString() %>"><%= formatTime(item.created_at) %></time>
+    </div>
+  </article>
+<% } %>
+<%- include('partials/pages', { page, address: '/notifications', what: 'notifications' }) %>
+<%- include('partials/footer') %>

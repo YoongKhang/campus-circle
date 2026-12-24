@@ -6,10 +6,19 @@
  */
 const db = require('../db');
 
-/** The logged-in user. Leaves out password_hash because pages never need it. */
+/**
+ * The logged-in user. Leaves out password_hash because pages never need it.
+ *
+ * The number of unread notifications is for the navigation. It is part of this
+ * query so that showing it on every page costs no extra trip to MySQL.
+ */
 async function findById(userId) {
   const rows = await db.query(
-    'SELECT user_id, username, email, role FROM users WHERE user_id = ?',
+    `SELECT u.user_id, u.username, u.email, u.role,
+       (SELECT COUNT(*) FROM notifications n
+        WHERE n.user_id = u.user_id AND n.is_read = 0) AS unread_count
+     FROM users u
+     WHERE u.user_id = ?`,
     [userId]
   );
   return rows[0] || null;
