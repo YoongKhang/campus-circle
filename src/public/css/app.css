@@ -3279,3 +3279,148 @@ button.post-action:hover {
     width: 46px;
   }
 }
+
+/* 16. Wider laptops: the sheet fills the page and the content uses two columns ------- */
+@media (min-width: 1200px) {
+  .signed-in {
+    padding-left: 120px;
+  }
+
+  .signed-in.layout-column main {
+    width: min(1280px, calc(100% - 56px));
+    margin: 24px auto 24px 0;
+    padding: 0 36px 36px;
+    margin-left: 0;
+  }
+
+  .signed-in.layout-column main > h1 {
+    margin: 0 -36px 24px;
+    padding: 20px 36px 16px;
+  }
+
+  /* Pages with a single form or message: keep a readable width, in the middle. */
+  .signed-in.layout-column main > :not(h1) {
+    max-width: 680px;
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  /* Feed and notifications: two columns of cards. */
+  .signed-in.layout-column main:has(.composer),
+  .signed-in.layout-column main:has(.notification),
+  .signed-in.layout-column main:has(.profile-card),
+  .signed-in.layout-column main:has(.people-list),
+  .signed-in.layout-column main:has(.discussion) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    align-content: start;
+    align-items: start;
+  }
+
+  .signed-in.layout-column main:has(.composer) > *,
+  .signed-in.layout-column main:has(.notification) > *,
+  .signed-in.layout-column main:has(.profile-card) > *,
+  .signed-in.layout-column main:has(.people-list) > *,
+  .signed-in.layout-column main:has(.discussion) > * {
+    max-width: none;
+    margin-right: 0;
+    margin-left: 0;
+  }
+
+  .signed-in.layout-column main:has(.composer) > :is(h1, .composer, .alert, nav, h2, p),
+  .signed-in.layout-column main:has(.notification) > :is(h1, .mark-read, nav, p) {
+    grid-column: 1 / -1;
+  }
+
+  .signed-in.layout-column main:has(.composer) > .composer {
+    width: 100%;
+    max-width: 760px;
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  /* Profile and people: a side column and a wide list. */
+  .signed-in.layout-column main:has(.profile-card),
+  .signed-in.layout-column main:has(.people-list) {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  }
+
+  .signed-in.layout-column main:has(.profile-card) > h1,
+  .signed-in.layout-column main:has(.people-list) > h1 {
+    grid-column: 1 / -1;
+  }
+
+  .signed-in.layout-column main:has(.profile-card) > .profile-card,
+  .signed-in.layout-column main:has(.people-list) > .card {
+    position: sticky;
+    top: 88px;
+    grid-column: 1;
+    grid-row: 2 / span 40;
+  }
+
+  .signed-in.layout-column main:has(.profile-card) > :not(h1):not(.profile-card),
+  .signed-in.layout-column main:has(.people-list) > :not(h1):not(.card) {
+    grid-column: 2;
+  }
+
+  .signed-in.layout-column main:has(.profile-card) > h2,
+  .signed-in.layout-column main:has(.people-list) > h2 {
+    margin-top: 0;
+  }
+
+  /* A post and its comments, side by side. */
+  .signed-in.layout-column main:has(.discussion) > :is(h1, .alert) {
+    grid-column: 1 / -1;
+  }
+
+  .signed-in.layout-column main:has(.discussion) > article.card {
+    grid-column: 1;
+  }
+
+  .signed-in.layout-column main:has(.discussion) > .discussion {
+    grid-column: 2;
+    margin-top: 54px;
+  }
+
+  .signed-in.layout-column main:has(.composer) > article.card[id^="post-"] {
+    margin-bottom: 8px;
+  }
+}
+
+/* Rail icons: centred in their round buttons, and the buttons centred in the rail. */
+@media (min-width: 992px) {
+  .signed-in .site-nav {
+    width: 100%;
+  }
+
+  .signed-in .site-nav-item,
+  .signed-in .site-nav button.site-nav-item {
+    justify-content: center;
+    align-items: center;
+    width: 48px;
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .signed-in .site-nav > form {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .signed-in .site-nav > form .site-nav-item {
+    margin: 0;
+  }
+}
+
+/* The hidden label still counts as a flex item, so the gap pushed the icon sideways. */
+.signed-in .site-nav-item {
+  gap: 0;
+}
+
+@media (max-width: 991.98px) {
+  .signed-in .site-nav-item {
+    gap: 0;
+  }
+}
