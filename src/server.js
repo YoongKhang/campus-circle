@@ -3,6 +3,7 @@
 const { loadConfig } = require('./config');
 const db = require('./db');
 const { createApp } = require('./app');
+const { manageConnections } = require('./connections');
 
 async function main() {
   const config = await loadConfig();
@@ -12,16 +13,16 @@ async function main() {
   const server = app.listen(config.port, () => {
     console.log(`Campus Circle listening on port ${config.port} (settings from ${config.source})`);
   });
+  const stopServer = manageConnections(server);
 
   // PM2 and Auto Scaling stop instances with SIGTERM/SIGINT: finish open
   // requests and close database connections cleanly.
-  const shutdown = (signal) => {
+  const shutdown = async (signal) => {
     console.log(`${signal} received, shutting down`);
-    server.close(async () => {
-      await db.closePool();
-      process.exit(0);
-    });
-    setTimeout(() => process.exit(1), 10000).unref();
+    setTimeout(() => process.exit(1), 10000).unref(); // give up if something hangs
+    await stopServer();
+    await db.closePool();
+    process.exit(0);
   };
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));

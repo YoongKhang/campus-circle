@@ -41,6 +41,7 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | --- | --- |
 | `src/server.js` | Starts the app, opens the database pool, shuts down cleanly on SIGTERM |
 | `src/app.js` | Express setup, routes, 404 and error pages |
+| `src/connections.js` | How long idle connections stay open, and closing them when the app stops |
 | `src/config.js` | Reads settings from `.env` (laptop) or Parameter Store (EC2) |
 | `src/db.js` | MySQL connection pool, and transactions that save several changes together; TLS to RDS using `certs/rds-global-bundle.pem` |
 | `src/passwords.js` | Hashes and checks passwords with bcrypt |

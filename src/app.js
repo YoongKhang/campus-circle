@@ -37,6 +37,10 @@ function createApp(config) {
   app.set('trust proxy', 1); // requests arrive through the Application Load Balancer
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
+  // On AWS, read each page template once and keep it in memory. Reading them again
+  // for every request made the feed at least six times slower. On a laptop they are
+  // read every time, so a changed .ejs file shows after a refresh.
+  app.set('view cache', config.source === 'ssm');
 
   // Values every page can use.
   app.locals.appName = 'Campus Circle';
