@@ -59,6 +59,14 @@
 
     // The server sends people who are logged in to another page: the feed.
     if (answer.type === 'opaqueredirect') {
+      if (pass.isConnected) {
+        const words = form.matches('[action="/signup"]') ? 'Welcome' : 'Welcome back';
+        try {
+          await showWelcome(pass, words); // see welcome.js
+        } catch (error) { // this must not stop anyone: the feed just opens without the show
+          console.error(error);
+        }
+      }
       location.assign('/feed');
       return true;
     }

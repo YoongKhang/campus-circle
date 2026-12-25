@@ -891,6 +891,115 @@ main:focus {
   }
 }
 
+/* The pass becomes the menu of the feed (/js/welcome.js). These are the looks, and the script has the
+   movement. The box covers the page, so nobody can click on something that is about to leave. */
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+}
+
+.welcome-feed {
+  position: absolute;
+  inset: 0;
+  width: 100vw; /* not 100%: that is too narrow when the log in page has a scrollbar */
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.welcome-card {
+  position: absolute;
+  overflow: hidden;
+  background: #fffdf6;
+  box-shadow: 0 18px 50px rgba(20, 24, 14, 0.18);
+  opacity: 0;
+}
+
+.welcome-card-top {
+  background: linear-gradient(180deg, #3f4c2b, #354024);
+}
+
+.welcome-tick {
+  position: absolute;
+  top: -48px; /* so that its middle is at 0, 0 */
+  left: -48px;
+  width: 96px;
+  height: 96px;
+  fill: #354024;
+  transform: scale(0);
+}
+
+.welcome-tick path {
+  fill: none;
+  stroke: #ecb95c;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1; /* not drawn yet */
+}
+
+.welcome-text {
+  position: absolute;
+  margin: 0;
+  color: #2b2411;
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  opacity: 0;
+}
+
+/* The feed right after that: /js/arrive.js adds "arriving", and the posts drop in one by one. */
+@media (prefers-reduced-motion: no-preference) {
+  .arriving main,
+  .arriving .site-user,
+  .arriving .nav-count {
+    animation: arrive-panel 0.4s backwards;
+  }
+
+  .arriving main > .card {
+    animation: arrive-card 0.55s 0.34s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+  }
+
+  .arriving main > .composer {
+    animation-delay: 0.04s;
+  }
+
+  .arriving main > article:nth-of-type(1) {
+    animation-delay: 0.1s;
+  }
+
+  .arriving main > article:nth-of-type(2) {
+    animation-delay: 0.16s;
+  }
+
+  .arriving main > article:nth-of-type(3) {
+    animation-delay: 0.22s;
+  }
+
+  .arriving main > article:nth-of-type(4) {
+    animation-delay: 0.28s;
+  }
+}
+
+@keyframes arrive-panel {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes arrive-card {
+  from {
+    opacity: 0;
+    translate: 0 -54px;
+  }
+}
+
 /* Down fast, a little too far, then up and down on the strap. */
 @keyframes pass-drop {
   0% {
@@ -2281,7 +2390,8 @@ button.post-action:hover {
     height: 40px;
     min-height: 40px;
     margin: 0 0 14px;
-    background: url("/favicon.svg") center / contain no-repeat;
+    /* The same picture as favicon.svg. It is written here, so that it is on the page at once and never blinks */
+    background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23354024'/><path d='M22.2 10.2A8.6 8.6 0 1 0 22.2 21.8' fill='none' stroke='%23f1f3e8' stroke-width='3.4' stroke-linecap='round'/><circle cx='22.4' cy='16' r='2.3' fill='%23b9c27f'/></svg>") center / contain no-repeat;
     font-size: 0;
   }
 

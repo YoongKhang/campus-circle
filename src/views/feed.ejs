@@ -1,4 +1,6 @@
 <%- include('partials/header') %>
+<%# Not deferred, and before everything else: it decides how the page appears %>
+<script src="/js/arrive.js"></script>
 <h1>Hi, <%= currentUser.username %></h1>
 
 <% if (isFirstPage) { %>
