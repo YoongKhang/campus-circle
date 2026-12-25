@@ -512,7 +512,7 @@ body:not(.signed-in) .brand {
 .layout-split main {
   position: relative;
   isolation: isolate;
-  background: #2f2a3a url("/img/campus-scene.jpg") center 82% / cover no-repeat;
+  background: #2f2a3a url("/img/campus-scene.webp") center 82% / cover no-repeat;
   color: #ffffff;
 }
 
@@ -589,6 +589,52 @@ body:not(.signed-in) .brand {
 
 .layout-hero .headline {
   font-size: min(2.75rem, 15vw); /* enlarged text must not split a word in two */
+}
+
+/* The word that /js/typing.js types. Both words are always here, invisible, one on top
+   of the other in the same grid cell. So the space is as wide as the longer one, and the
+   line breaks and everything below stay where they are. */
+.typing {
+  display: inline-grid;
+}
+
+.typing::before,
+.typing::after,
+.typing > span {
+  grid-area: 1 / 1;
+}
+
+.typing::before {
+  content: attr(data-first);
+  visibility: hidden;
+}
+
+.typing::after {
+  content: attr(data-second);
+  visibility: hidden;
+}
+
+.typing > span {
+  position: relative;
+  justify-self: start; /* as wide as its letters, so that the cursor comes after them */
+}
+
+/* The cursor. The script adds is-typing, but not for people who want less motion. */
+.typing.is-typing > span::after {
+  content: "";
+  position: absolute;
+  top: 0.14em;
+  bottom: 0.1em;
+  left: 100%;
+  margin-left: 0.06em;
+  border-left: 0.05em solid;
+  animation: typing-cursor 1.1s step-end infinite;
+}
+
+@keyframes typing-cursor {
+  50% {
+    opacity: 0;
+  }
 }
 
 .layout-hero .lead {
@@ -703,7 +749,7 @@ body:not(.signed-in) .brand {
   }
 
   .layout-hero .headline {
-    max-width: 11em; /* room for two lines: "See what's happening / on campus." */
+    max-width: 11em; /* room for "Be the first to know." and the cursor on one line */
     text-wrap: wrap;
   }
 
@@ -1515,7 +1561,7 @@ button.post-action:hover {
 .signed-in.layout-column {
   background:
     linear-gradient(180deg, rgba(14, 18, 10, 0.25), rgba(14, 18, 10, 0.55)),
-    url("/img/campus-scene.jpg") center 70% / cover no-repeat fixed,
+    url("/img/campus-scene.webp") center 70% / cover no-repeat fixed,
     #1b2214;
 }
 
@@ -2146,7 +2192,7 @@ button.post-action:hover {
 .signed-in.layout-column {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(241, 243, 232, 0.5)),
-    url("/img/campus-scene.jpg") center 70% / cover no-repeat fixed,
+    url("/img/campus-scene.webp") center 70% / cover no-repeat fixed,
     #e9eddc;
 }
 

@@ -1,10 +1,10 @@
 /*
   Campus life: a few students walk across the plaza in the welcome, log in and sign up pages.
 
-  The big picture (/img/campus-scene.jpg) is a still image with the walkers taken out. This
+  The big picture (/img/campus-scene.webp) is a still image with the walkers taken out. This
   script draws the walkers on a canvas that sits between the picture and the page, so they
   appear to walk through the scene. Each student is a small cut-out from /img/walkers.webp
-  (8 outfits x 2 directions x 8 steps), drawn with a sun shadow.
+  (8 students x 2 directions x 24 steps), drawn with a sun shadow.
 
   The picture is made with the "cover" setting, so this file repeats the same maths to find
   where each spot of the plaza lands in the window. The camera numbers below are the ones the
@@ -38,33 +38,43 @@
   }
 
   // --- The cut-outs -----------------------------------------------------------------
-  var CELL_W = 96, CELL_H = 136;       // one step, as drawn in the sheet (twice the picture's detail)
+  var CELL_W = 72, CELL_H = 102;       // one step, as drawn in the sheet
+  var DETAIL = 1.5;                    // the sheet has 1.5 times the detail of the picture
   var FEET_X = 24, FEET_Y = 62;        // where the feet are, in picture pixels inside the cell
   var REF_HEIGHT = 54.5;               // how tall the student is in the cell, in picture pixels
   var PERSON_HEIGHT = 1.25 * 1.75;     // metres
-  var VARIANTS = 8, STEPS = 8, STRIDE = 0.17; // metres walked per step picture
+  var VARIANTS = 8, STEPS = 24;
+  var STRIDE = 1.4 / STEPS;            // metres walked per step picture. It fits the legs in the sheet, so the feet do not slide
   var SUN = { x: 1.1667, z: 1.8333 };  // where a shadow falls, per metre of height
 
   // Where the students walk. Each lane is a line across the plaza (z) from x0 to x1 metres.
   // "behind" lanes pass behind the study pavilion and benches, so a cut-out of those is drawn on top.
+  // A friend walks 0.75 metres beside a student (on z), and the lanes leave room for that.
   var LANES = [
-    { z: -10.3, x0: -34, x1: 60, dir: 1, count: 5, behind: true },
-    { z: -11.1, x0: -33, x1: 59, dir: -1, count: 5, behind: true },
-    { z: -22.3, x0: -23, x1: 46, dir: -1, count: 3, behind: false },
-    { z: -22.9, x0: -22, x1: 45, dir: 1, count: 3, behind: false }
+    { z: -9.9, x0: -34, x1: 60, dir: 1, count: 5, behind: true },
+    { z: -11.5, x0: -33, x1: 59, dir: -1, count: 5, behind: true },
+    { z: -22.9, x0: -23, x1: 46, dir: -1, count: 3, behind: false },
+    { z: -24.0, x0: -22, x1: 45, dir: 1, count: 3, behind: false }
   ];
   var OCCLUDER = { src: '/img/walkers-front.webp', top: 806, height: 284 };
 
+  // Every student has their own speed and their own line inside the lane, and some walk in pairs.
   var walkers = [];
-  LANES.forEach(function (lane, li) {
+  function between(a, b) { return a + Math.random() * (b - a); }
+  LANES.forEach(function (lane) {
     var span = lane.x1 - lane.x0;
-    var speed = 1.1 + 0.12 * li;
     for (var i = 0; i < lane.count; i++) {
-      walkers.push({
-        lane: lane, speed: speed * lane.dir,
-        x: lane.x0 + ((i + Math.random() * 0.6) / lane.count) * span,
-        variant: Math.floor(Math.random() * VARIANTS)
-      });
+      var speed = between(1.15, 1.5) * lane.dir;
+      var x = lane.x0 + ((i + Math.random() * 0.6) / lane.count) * span;
+      var z = lane.z + between(0, 0.2);
+      var variant = (walkers.length * 3 + Math.floor(Math.random() * 3)) % VARIANTS;
+      walkers.push({ lane: lane, speed: speed, x: x, z: z, variant: variant });
+      if (Math.random() < 0.3) { // a friend beside them, at the same speed
+        walkers.push({
+          lane: lane, speed: speed, x: x + between(-0.3, 0.3), z: z + 0.75,
+          variant: (variant + 1 + Math.floor(Math.random() * (VARIANTS - 1))) % VARIANTS
+        });
+      }
     }
   });
 
@@ -77,7 +87,10 @@
   if (!ctx) return;
 
   var sheet = new Image(), occluder = new Image(), ready = 0;
-  var shadows = {}; // dark copies of the cut-outs, made when first needed
+  var footSpot = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  footSpot.addColorStop(0, 'rgba(38, 26, 62, 0.42)');
+  footSpot.addColorStop(1, 'rgba(38, 26, 62, 0)');
+  var shadowSheet;
   sheet.onload = occluder.onload = function () { ready++; if (ready === 2) start(); };
   sheet.onerror = occluder.onerror = function () { canvas.remove(); };
   sheet.src = '/img/walkers.webp';
@@ -94,25 +107,23 @@
     view.s = Math.max(r.width / IMG_W, r.height / IMG_H) * dpr;
     view.ox = (canvas.width - IMG_W * view.s) * 0.5;
     view.oy = (canvas.height - IMG_H * view.s) * FOCUS_Y;
+    ctx.imageSmoothingQuality = 'high'; // smooth edges when the cut-outs are drawn small (a new size resets it)
   }
 
-  function shadowOf(v, d, f) {
-    var key = v + '_' + d + '_' + f;
-    if (shadows[key]) return shadows[key];
+  // A dark copy of the whole sheet, for the shadows on the ground.
+  function makeShadowSheet() {
     var c = document.createElement('canvas');
-    c.width = CELL_W; c.height = CELL_H;
+    c.width = sheet.width; c.height = sheet.height;
     var g = c.getContext('2d');
-    var col = d > 0 ? 0 : 8; // right-facing steps are the first 8 columns
-    g.drawImage(sheet, (col + f) * CELL_W, v * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H);
+    g.drawImage(sheet, 0, 0);
     g.globalCompositeOperation = 'source-in';
     g.fillStyle = 'rgba(38, 26, 62, 0.40)';
-    g.fillRect(0, 0, CELL_W, CELL_H);
-    shadows[key] = c;
+    g.fillRect(0, 0, c.width, c.height);
     return c;
   }
 
   function drawWalker(w) {
-    var lane = w.lane, z = lane.z;
+    var z = w.z;
     var feet = project(w.x, 0, z), head = project(w.x, PERSON_HEIGHT, z);
     var k = (feet[1] - head[1]) / REF_HEIGHT;       // how big, compared with the cut-out
     var q = k * view.s;                             // cut-out pixel -> canvas pixel
@@ -121,16 +132,23 @@
     var dir = w.speed > 0 ? 1 : -1;
     var step = Math.floor(w.travel / STRIDE) % STEPS;
     var col = (dir > 0 ? 0 : STEPS) + step;
-    var sw = CELL_W / 2, sh = CELL_H / 2;           // the cell in picture pixels
+    var sw = CELL_W / DETAIL, sh = CELL_H / DETAIL;           // the cell in picture pixels
+
+    // a soft dark spot under the feet, so that they touch the ground
+    ctx.save();
+    ctx.translate(fx, fy - 1.5 * q);
+    ctx.scale(15 * q, 6 * q);
+    ctx.fillStyle = footSpot;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
 
     // the sun shadow: the cut-out, darkened, flattened onto the ground
     var tip = project(w.x + SUN.x * PERSON_HEIGHT, 0, z + SUN.z * PERSON_HEIGHT);
     var vx = (tip[0] - feet[0]) * view.s, vy = (tip[1] - feet[1]) * view.s;
-    var sc = shadowOf(w.variant, dir, step);
     ctx.save();
     ctx.setTransform(q, 0, -vx / REF_HEIGHT, -vy / REF_HEIGHT,
       fx - FEET_X * q + FEET_Y * vx / REF_HEIGHT, fy + FEET_Y * vy / REF_HEIGHT);
-    ctx.drawImage(sc, 0, 0, CELL_W, CELL_H, 0, 0, sw, sh);
+    ctx.drawImage(shadowSheet, col * CELL_W, w.variant * CELL_H, CELL_W, CELL_H, 0, 0, sw, sh);
     ctx.restore();
 
     ctx.drawImage(sheet, col * CELL_W, w.variant * CELL_H, CELL_W, CELL_H,
@@ -140,7 +158,7 @@
   function frame() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     // farthest first, so nearer students cover farther ones
-    var order = walkers.slice().sort(function (a, b) { return b.lane.z - a.lane.z; });
+    var order = walkers.slice().sort(function (a, b) { return b.z - a.z; });
     var drawnOccluder = false;
     order.forEach(function (w) {
       if (!w.lane.behind && !drawnOccluder) { drawFront(); drawnOccluder = true; }
@@ -166,10 +184,11 @@
       if (w.x > lane.x1) w.x = lane.x0; else if (w.x < lane.x0) w.x = lane.x1;
     });
     frame();
-    requestAnimationFrame(tick);
+    requestAnimationFrame(tick); // in a hidden tab the browser pauses this by itself
   }
 
   function start() {
+    shadowSheet = makeShadowSheet();
     resize();
     var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
     walkers.forEach(function (w) { w.travel = Math.random() * 10; });
@@ -181,9 +200,5 @@
     }
     window.addEventListener('resize', again);
     if (window.ResizeObserver) new ResizeObserver(again).observe(main);
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { running = false; }
-      else if (!(calm && calm.matches) && !running) { running = true; last = 0; requestAnimationFrame(tick); }
-    });
   }
 })();

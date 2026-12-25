@@ -81,7 +81,7 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `src/routes/admin.js` | Admin page: flagged posts and "Keep post" |
 | `src/routes/health.js` | `GET /health` for the load balancer |
 | `src/views/` | EJS pages; `partials/field.ejs` is one form field, reused by every form |
-| `src/public/` | Files sent to the browser as they are: `css/app.css` (all our own styles), `js/like.js` (makes a double-click on Like, Follow, Delete and similar buttons count once), `js/upload.js` (stops a second click while an image is being sent) and the tab icon |
+| `src/public/` | Files sent to the browser as they are: `css/app.css` (all our own styles), `js/like.js` (makes a double-click on Like, Follow, Delete and similar buttons count once), `js/upload.js` (stops a second click while an image is being sent), `js/compose.js` (puts the cursor in the post box after the + button), `js/campus-life.js` (the walking students on the welcome, log in and sign up pages), `js/typing.js` (types the last word of the headline on the welcome page) and the tab icon |
 | `src/public/img/` | The campus pictures, and the walking students on the welcome, log in and sign up pages |
 | `src/public/vendor/` | Copies of Bootstrap 5.3.3 (MIT licence) and the fonts Space Grotesk, Space Mono and Inter (all SIL Open Font License), so pages do not depend on other websites |
 | `db/schema.sql` | The 7 tables, indexes and foreign keys |

@@ -1,8 +1,14 @@
 <%- include('partials/header', { pageLayout: 'hero' }) %>
-<h1 class="headline">See what’s happening on campus.</h1>
+<%# Screen readers get one normal sentence. The other part is only for the eyes: /js/typing.js
+    types the two words in it, one after the other. %>
+<h1 class="headline">
+  <span class="visually-hidden">Be the first to know. Be the first to post.</span>
+  <span aria-hidden="true">Be the first to <span class="typing" data-first="know." data-second="post."><span>know.</span></span></span>
+</h1>
 <p class="lead">Share posts and photos, and follow the students you know.</p>
 <div class="button-row">
   <a class="btn btn-on-scene" href="/signup">Sign up</a>
   <a class="btn btn-on-scene-outline" href="/login">Log in</a>
 </div>
+<script src="/js/typing.js" defer></script>
 <%- include('partials/footer') %>
