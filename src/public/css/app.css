@@ -1095,7 +1095,8 @@ body:not(.signed-in) .brand {
   }
 }
 
-/* The post box: one line until you click in it. */
+/* The post box: one line until you click in it. It stays open while there is text in
+   it (then the placeholder is not shown), so that the Post button does not disappear. */
 .composer .form-label {
   position: absolute;
   width: 1px;
@@ -1124,19 +1125,23 @@ body:not(.signed-in) .brand {
 }
 
 .composer:focus-within .mb-3:has(input[type="file"]),
-.composer.is-open .mb-3:has(input[type="file"]) {
+.composer.is-open .mb-3:has(input[type="file"]),
+.composer:has(textarea:not(:placeholder-shown)) .mb-3:has(input[type="file"]) {
   display: block;
 }
 
 .composer:focus-within button[type="submit"],
 .composer.is-open button[type="submit"],
+.composer:has(textarea:not(:placeholder-shown)) button[type="submit"],
 .composer:focus-within textarea ~ .form-text,
-.composer.is-open textarea ~ .form-text {
+.composer.is-open textarea ~ .form-text,
+.composer:has(textarea:not(:placeholder-shown)) textarea ~ .form-text {
   display: block;
 }
 
 .composer:focus-within textarea,
-.composer.is-open textarea {
+.composer.is-open textarea,
+.composer:has(textarea:not(:placeholder-shown)) textarea {
   height: 120px;
   border-radius: var(--cc-radius-field);
   resize: vertical;
@@ -1438,16 +1443,37 @@ button.post-action:hover {
 }
 
 /* 9. Footer ----------------------------------------------------------------- */
+/* Only admins see it. For everyone else it has the attribute "hidden", and Bootstrap
+   then sets display: none !important, so no rule here can show it. */
 .site-footer {
   padding: 16px;
-  color: var(--cc-ink-soft);
-  font-size: 0.875rem;
+  color: var(--cc-ink);
+  font-size: 0.75rem;
   text-align: center;
 }
 
 .site-footer code {
   color: var(--cc-ink);
   font-size: inherit;
+}
+
+/* Laptops: in the 24px gap below the panel. The negative margin moves it up into that
+   gap, so the panel stays as tall as before. */
+@media (min-width: 992px) {
+  .site-footer {
+    position: relative; /* above the shadow of the panel */
+    height: 24px;
+    margin-top: -24px;
+    padding: 0;
+    line-height: 24px;
+    pointer-events: none; /* clicks go through it */
+  }
+}
+
+@media (min-width: 1200px) {
+  .site-footer {
+    width: min(1280px, calc(100% - 56px)); /* as wide as the panel, to be centred below it */
+  }
 }
 
 /* The small capital labels, in the mono face. */
@@ -1763,7 +1789,8 @@ button.post-action:hover {
 }
 
 .signed-in .composer:focus-within textarea,
-.signed-in .composer.is-open textarea {
+.signed-in .composer.is-open textarea,
+.signed-in .composer:has(textarea:not(:placeholder-shown)) textarea {
   height: 116px;
   border-radius: 18px;
 }
@@ -3278,6 +3305,24 @@ button.post-action:hover {
   .signed-in .site-nav button.site-nav-item {
     width: 46px;
   }
+}
+
+/* "Are you sure?" shows a post or comment without an id, so the rule above misses it. It
+   needs the same space, or the avatar on its edge covers the sentence before it. */
+.signed-in div.card:has(> .card-body > .post-header) {
+  margin-top: 54px;
+}
+
+/* When the page jumps to one of these, stop earlier: the page title stays at the top and
+   would cover it. Posts need more, because the avatar sticks out above the card. */
+#postText,
+#commentText {
+  scroll-margin-top: 80px;
+}
+
+.signed-in article.card[id^="post-"],
+.signed-in .comment {
+  scroll-margin-top: 100px;
 }
 
 /* 16. Wider laptops: the sheet fills the page and the content uses two columns ------- */

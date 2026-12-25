@@ -1,13 +1,13 @@
 <%- include('partials/header') %>
 <h1>Post by <%= post.username %></h1>
-<%- include('partials/post', { post, returnTo: `/posts/${post.post_id}`, isLink: false }) %>
-
 <% if (errors.commentText) { %>
   <div class="alert alert-danger" role="alert" tabindex="-1" autofocus>
     <%- include('partials/icon', { icon: 'alert' }) %>
     <a class="alert-link" href="#commentText"><%= errors.commentText %></a>
   </div>
 <% } %>
+<%- include('partials/post', { post, returnTo: `/posts/${post.post_id}`, isLink: false }) %>
+
 <section class="card discussion" aria-labelledby="comments-title">
   <div class="discussion-head">
     <h2 id="comments-title">Comments</h2>

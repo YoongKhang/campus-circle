@@ -1,4 +1,8 @@
-<%# The "Served by <server name>" line was removed from every page. This partial still closes the page. %>
 </main>
+<%# The server name is in the HTML of every page, because loadtest/feed.js reads it there.
+    Only admins see it: "hidden" hides it for everyone else. currentUser is missing when
+    the database is down, so read it through locals. %>
+<% const isAdmin = locals.currentUser?.role === 'admin'; %>
+<footer class="site-footer" <% if (!isAdmin) { %>hidden<% } %>>Served by <code><%= servedBy %></code></footer>
 </body>
 </html>
