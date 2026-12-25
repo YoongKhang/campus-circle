@@ -1,10 +1,20 @@
 <%- include('partials/header', { pageLayout: 'split' }) %>
 <div class="scene-block">
-  <p class="headline">See what you missed.</p>
+  <%# Screen readers get one normal sentence. The other part is only for the eyes: /js/typing.js
+      types the two endings in it, one after the other. %>
+  <p class="headline">
+    <span class="visually-hidden">See what you missed. See what they shared.</span>
+    <span aria-hidden="true">See what <span class="typing" data-first="you missed." data-second="they shared."><span>you missed.</span></span></span>
+  </p>
 </div>
+<%# "pass-drop" makes the pass drop in and swing. Not after a mistake, so the message can be read at once. %>
+<div class="pass <%= error ? '' : 'pass-drop' %>">
 <div class="form-column">
+<div class="pass-head">
 <p class="eyebrow">Student portal</p>
 <h1>Log in</h1>
+</div>
+<div class="pass-body">
 
 <% if (error) { %>
   <div class="alert alert-danger" role="alert" tabindex="-1" autofocus>
@@ -25,4 +35,9 @@
 </form>
 <p>New here? <a href="/signup">Create an account</a></p>
 </div>
+</div>
+</div>
+<script src="/js/typing.js" defer></script>
+<script src="/js/pass.js" defer></script>
+<script src="/js/send-form.js" defer></script>
 <%- include('partials/footer') %>

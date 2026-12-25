@@ -22,8 +22,12 @@
   <link href="/css/app.css" rel="stylesheet">
   <%# Not deferred: it must be ready before anyone can click a button it guards %>
   <% if (user) { %><script src="/js/like.js"></script><% } %>
-  <%# The welcome, log in and sign up pages: a few students walk across the picture %>
-  <% if (pageLayout !== 'column') { %><script src="/js/campus-life.js" defer></script><% } %>
+  <%# The welcome, log in and sign up pages: a few students walk across the picture, and they
+      keep walking when a link opens another one of these three pages %>
+  <% if (pageLayout !== 'column') { %>
+    <script src="/js/campus-life.js" defer></script>
+    <script src="/js/visitor-pages.js" defer></script>
+  <% } %>
 </head>
 <body class="layout-<%= pageLayout %> <%= user ? 'signed-in' : '' %>">
 <a class="skip-link" href="#content">Skip to content</a>

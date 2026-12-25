@@ -507,34 +507,76 @@ body:not(.signed-in) .brand {
 }
 
 /* "hero" and "split" show a picture of the campus behind everything. The picture is
-   made once and kept in /img, so nothing is loaded from another site. */
+   made once and kept in /img, so nothing is loaded from another site.
+
+   There are three layers behind the page: the picture, the students who move (a canvas, drawn by
+   /js/campus-life.js), and a dark veil that keeps the writing readable. All three have the size of
+   the window, and the page scrolls over them. So the picture does not move or change size when the
+   page gets longer after a mistake in the form, or when /js/visitor-pages.js shows another page.
+   100vh, not 100%, because on a phone the address bar comes and goes while you scroll.
+   100vw, not 100%, because on a laptop a longer page gets a scrollbar, which takes some of the width. */
 .layout-hero main,
 .layout-split main {
   position: relative;
   isolation: isolate;
-  background: #2f2a3a url("/img/campus-scene.webp") center 82% / cover no-repeat;
+  background: #2f2a3a;
   color: #ffffff;
 }
 
-/* The walking students are drawn on a canvas by /js/campus-life.js. It sits above the picture
-   and below the veil, so the veil fades them like the rest of the picture. */
-.campus-life {
-  position: absolute;
+.layout-hero main::after,
+.layout-split main::after,
+.campus-life,
+.layout-hero main::before,
+.layout-split main::before {
+  position: fixed;
   inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
+  width: 100vw;
+  height: 100vh;
   pointer-events: none;
 }
 
-/* A veil keeps the writing readable. Its shape differs on each page. */
+.layout-hero main::after,
+.layout-split main::after {
+  content: "";
+  z-index: -3;
+  background: url("/img/campus-scene.webp") center 82% / cover no-repeat;
+}
+
+.campus-life {
+  z-index: -2;
+}
+
+/* The veil. Its shape differs on each page. */
 .layout-hero main::before,
 .layout-split main::before {
   content: "";
-  position: absolute;
-  inset: 0;
   z-index: -1;
+}
+
+/* /js/visitor-pages.js puts the focus here after it shows another page. No line around the whole page. */
+main:focus {
+  outline: none;
+}
+
+/* While one page fades into the other, clicks go to the new page. */
+::view-transition {
   pointer-events: none;
+}
+
+/* Our own fade: the old page stays, and the new one appears over it. The browser's own fade adds the
+   light of both pages together, and when one of them is a moment late, the picture flashes white. */
+::view-transition-old(root) {
+  animation: none;
+}
+
+::view-transition-new(root) {
+  animation: page-in 0.25s;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .scene-block :focus-visible,
@@ -617,6 +659,7 @@ body:not(.signed-in) .brand {
 .typing > span {
   position: relative;
   justify-self: start; /* as wide as its letters, so that the cursor comes after them */
+  align-self: start; /* and one line high, also when the longer words need two lines */
 }
 
 /* The cursor. The script adds is-typing, but not for people who want less motion. */
@@ -675,17 +718,20 @@ body:not(.signed-in) .brand {
   -webkit-backdrop-filter: blur(8px);
 }
 
-/* "split": sign up and log in. The glass card sits over the picture. */
+/* "split": sign up and log in. A student pass hangs over the picture. */
 .layout-split main {
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: 88px 20px 32px;
+  overflow: hidden; /* for the strap, and for the pass while it drops and swings */
+  padding: 88px 20px 40px;
 }
 
-/* Phones: the picture above, a white fade below, and the card over the fade. */
+/* A light veil: the pass has its own background, so only the headline needs help. */
 .layout-split main::before {
-  background: linear-gradient(180deg, rgba(241, 243, 232, 0) 12%, rgba(241, 243, 232, 0.55) 45%, rgba(241, 243, 232, 0.95) 100%);
+  background:
+    linear-gradient(180deg, rgba(24, 28, 18, 0.5), rgba(24, 28, 18, 0.12) 45%),
+    linear-gradient(0deg, rgba(20, 16, 30, 0.45), rgba(20, 16, 30, 0) 40%);
 }
 
 .layout-split .scene-block {
@@ -697,38 +743,130 @@ body:not(.signed-in) .brand {
   font-size: 2rem;
 }
 
-/* The liquid glass card: see-through white, blurred and brightened behind it, with a
-   bright rim and a soft shadow. */
-.form-column {
+/* The student pass. ".pass" is the strap, and ".form-column" is the card that hangs from it.
+   --pass-hang says where the strap crosses the card. */
+.pass {
+  --pass-hang: 78%; /* phones: on the right, so that the strap stays clear of the headline */
+  --pass-swing: 0.6; /* phones: smaller swings, so that the card stays in the window */
+  --pass-green: #354024;
+  --pass-gold: #ecb95c;
   position: relative;
   width: 100%;
   max-width: 440px;
-  margin: 0 auto;
-  padding: 28px 24px 28px;
-  border: 1px solid var(--cc-glass-edge);
-  border-radius: 32px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.66));
-  color: var(--cc-ink);
-  backdrop-filter: blur(16px) saturate(1.9) brightness(1.07);
-  -webkit-backdrop-filter: blur(16px) saturate(1.9) brightness(1.07);
-  box-shadow:
-    0 28px 60px rgba(35, 42, 24, 0.3),
-    inset 0 1px 1px rgba(255, 255, 255, 0.9),
-    inset 0 -2px 8px rgba(255, 255, 255, 0.35);
+  margin: 28px auto 0;
+  transform-origin: var(--pass-hang) -320px; /* the strap swings from a point high above the card */
 }
 
-.form-column h1 {
-  margin-bottom: 20px;
+/* The strap. It is much longer than any window, and "overflow: hidden" cuts it off at the top. */
+.pass::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% - 14px);
+  left: var(--pass-hang);
+  z-index: 1;
+  width: 40px;
+  height: 1400px;
+  margin-left: -20px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.07) 0 2px, rgba(0, 0, 0, 0.05) 2px 4px),
+    linear-gradient(90deg, #6d7843, #8b965a 14%, #dfe3c2 14% 19%, #8b965a 19% 81%, #dfe3c2 81% 86%, #8b965a 86%, #6d7843);
+  box-shadow: 0 0 14px rgba(20, 18, 30, 0.35);
+}
+
+/* The metal clip between the strap and the card. */
+.pass::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: var(--pass-hang);
+  z-index: 1;
+  width: 26px;
+  height: 20px;
+  margin-left: -13px;
+  border-radius: 4px 4px 9px 9px;
+  background: linear-gradient(90deg, #8f939b, #f4f5f7 38%, #c3c6cc 62%, #83878f);
+  box-shadow: 0 2px 4px rgba(10, 12, 6, 0.45);
+}
+
+.form-column {
+  position: relative;
+  overflow: hidden; /* the green top follows the round corners */
+  border-radius: 28px;
+  background: linear-gradient(var(--pass-green) 60px, #fffdf6 60px); /* green behind the top, so the corners have no light edge */
+  color: var(--cc-ink);
+  box-shadow: 0 26px 60px rgba(24, 22, 34, 0.42), 0 4px 12px rgba(24, 22, 34, 0.2);
+  transform-origin: var(--pass-hang) 26px; /* the card swings from its slot */
+}
+
+/* The green top of the card, with the slot for the clip. */
+.pass-head {
+  position: relative;
+  padding: 50px 24px 18px;
+  background: linear-gradient(180deg, #3f4c2b, var(--pass-green));
+  color: #ffffff;
+}
+
+.pass-head::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: var(--pass-hang);
+  width: 72px;
+  height: 14px;
+  margin-left: -36px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #11150a, #2a331c);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.pass-head .eyebrow {
+  margin: 0 0 2px;
+  color: #dfe4c8;
+}
+
+.pass-head h1 {
+  margin: 0;
+  color: #ffffff;
   font-size: 1.875rem;
+}
+
+.pass-body {
+  padding: 24px 24px 0;
+}
+
+.form-column .form-control {
+  background: #ffffff;
 }
 
 .form-column .btn {
   width: 100%;
+  min-height: 52px;
   margin-top: 8px;
 }
 
+.form-column .btn-primary {
+  --bs-btn-color: #2b2411;
+  --bs-btn-bg: var(--pass-gold);
+  --bs-btn-border-color: var(--pass-gold);
+  --bs-btn-hover-color: #2b2411;
+  --bs-btn-hover-bg: #f3c877;
+  --bs-btn-hover-border-color: #f3c877;
+  --bs-btn-active-color: #2b2411;
+  --bs-btn-active-bg: #dca748;
+  --bs-btn-active-border-color: #dca748;
+  background-image: none;
+  box-shadow: none;
+}
+
+.form-column .btn-primary:hover {
+  background-image: none;
+}
+
+/* The last line sits under a dashed line, like the part of a ticket that you tear off. */
 .form-column form + p {
-  margin: 20px 0 0;
+  margin: 22px -24px 0;
+  padding: 16px 24px 20px;
+  border-top: 2px dashed #d8cfae;
   color: var(--cc-ink-soft);
   text-align: center;
 }
@@ -736,6 +874,117 @@ body:not(.signed-in) .brand {
 .form-column a {
   font-weight: 700;
   color: var(--cc-ink);
+}
+
+/* The pass drops in and swings when the page opens. login.ejs and signup.ejs add "pass-drop",
+   but not after a mistake: then the message must be readable at once.
+   Two swings make it look real: the strap swings from its top, and the card follows a
+   little later from its slot. Both get smaller until they stop at 0.
+   People who ask their device for less motion see the pass already hanging still. */
+@media (prefers-reduced-motion: no-preference) {
+  .pass-drop {
+    animation: pass-drop 1.5s 0.15s backwards, pass-swing 5s 0.15s backwards;
+  }
+
+  .pass-drop .form-column {
+    animation: card-swing 5.2s 0.15s backwards;
+  }
+}
+
+/* Down fast, a little too far, then up and down on the strap. */
+@keyframes pass-drop {
+  0% {
+    translate: 0 min(-120vh, -100% - 260px); /* above the window, also when the card is taller than it */
+    animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.7);
+  }
+  34% {
+    translate: 0 30px;
+    animation-timing-function: ease-in-out;
+  }
+  52% {
+    translate: 0 -14px;
+    animation-timing-function: ease-in-out;
+  }
+  69% {
+    translate: 0 7px;
+    animation-timing-function: ease-in-out;
+  }
+  85% {
+    translate: 0 -3px;
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes pass-swing {
+  0% {
+    rotate: calc(-4deg * var(--pass-swing));
+    animation-timing-function: ease-in-out;
+  }
+  16% {
+    rotate: calc(5.5deg * var(--pass-swing));
+    animation-timing-function: ease-in-out;
+  }
+  30% {
+    rotate: calc(-4deg * var(--pass-swing));
+    animation-timing-function: ease-in-out;
+  }
+  44% {
+    rotate: calc(2.8deg * var(--pass-swing));
+    animation-timing-function: ease-in-out;
+  }
+  58% {
+    rotate: calc(-1.8deg * var(--pass-swing));
+    animation-timing-function: ease-in-out;
+  }
+  72% {
+    rotate: calc(1.1deg * var(--pass-swing));
+    animation-timing-function: ease-in-out;
+  }
+  86% {
+    rotate: calc(-0.5deg * var(--pass-swing));
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+
+@keyframes card-swing {
+  0%,
+  6% {
+    rotate: calc(3deg * var(--pass-swing));
+    animation-timing-function: ease-in-out;
+  }
+  19% {
+    rotate: calc(-4deg * var(--pass-swing));
+    animation-timing-function: ease-in-out;
+  }
+  33% {
+    rotate: calc(3.2deg * var(--pass-swing));
+    animation-timing-function: ease-in-out;
+  }
+  47% {
+    rotate: calc(-2.2deg * var(--pass-swing));
+    animation-timing-function: ease-in-out;
+  }
+  61% {
+    rotate: calc(1.4deg * var(--pass-swing));
+    animation-timing-function: ease-in-out;
+  }
+  75% {
+    rotate: calc(-0.8deg * var(--pass-swing));
+    animation-timing-function: ease-in-out;
+  }
+  89% {
+    rotate: calc(0.3deg * var(--pass-swing));
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    rotate: 0deg;
+  }
 }
 
 @media (min-width: 992px) {
@@ -765,27 +1014,46 @@ body:not(.signed-in) .brand {
     padding: 24px 48px;
   }
 
-  /* Laptops: the card on the left over a white fade, the headline on the right. */
+  /* Laptops: the pass on the left, the headline on the right. */
   .layout-split main {
     display: grid;
     grid-template-columns: minmax(380px, 460px) 1fr;
     grid-template-rows: 1fr;
     align-items: center;
     column-gap: 64px;
-    padding: 96px 48px 48px 96px;
+    padding: 104px 48px 40px 96px;
   }
 
   .layout-split main::before {
     background:
-      linear-gradient(90deg, rgba(241, 243, 232, 0.92) 0%, rgba(241, 243, 232, 0.55) 34%, rgba(241, 243, 232, 0) 62%),
-      linear-gradient(0deg, rgba(20, 16, 30, 0.45), rgba(20, 16, 30, 0) 38%);
+      linear-gradient(90deg, rgba(24, 28, 18, 0.34), rgba(24, 28, 18, 0.1) 45%, rgba(24, 28, 18, 0) 70%),
+      linear-gradient(0deg, rgba(20, 16, 30, 0.5), rgba(20, 16, 30, 0) 40%);
   }
 
-  .layout-split .form-column {
+  .pass {
+    --pass-hang: 50%;
+    --pass-swing: 1;
     grid-column: 1;
     grid-row: 1;
+    max-width: none;
     margin: 0;
-    padding: 36px 36px 32px;
+  }
+
+  .pass-head {
+    padding: 54px 36px 20px;
+  }
+
+  .pass-head h1 {
+    font-size: 2.125rem;
+  }
+
+  .pass-body {
+    padding: 28px 36px 0;
+  }
+
+  .form-column form + p {
+    margin: 26px -36px 0;
+    padding: 18px 36px 22px;
   }
 
   .layout-split .scene-block {
@@ -794,7 +1062,6 @@ body:not(.signed-in) .brand {
     align-self: end;
     justify-self: end;
     margin: 0;
-    text-align: right;
   }
 
   .layout-split .headline {
@@ -802,20 +1069,23 @@ body:not(.signed-in) .brand {
   }
 }
 
-/* Short laptop windows: tighten the card so sign up fits one screen with no scrolling. */
+/* Short laptop windows: tighten the pass so sign up fits one screen with no scrolling. */
 @media (min-width: 992px) and (max-height: 860px) {
   .layout-split main {
     padding-top: 72px;
     padding-bottom: 16px;
   }
 
-  .layout-split .form-column {
-    padding: 28px 32px 24px;
+  .pass-head {
+    padding: 40px 32px 12px;
   }
 
-  .form-column h1 {
-    margin-bottom: 12px;
+  .pass-head h1 {
     font-size: 1.625rem;
+  }
+
+  .pass-body {
+    padding: 16px 32px 0;
   }
 
   .form-column .mb-3 {
@@ -838,18 +1108,19 @@ body:not(.signed-in) .brand {
   }
 
   .form-column .btn {
-    min-height: 42px;
+    min-height: 44px;
     margin-top: 4px;
   }
 
   .form-column form + p {
-    margin-top: 12px;
+    margin: 14px -32px 0;
+    padding: 10px 32px 12px;
   }
 }
 
 @media (min-width: 992px) and (max-height: 700px) {
   .layout-split main {
-    padding-top: 68px;
+    padding-top: 68px; /* the pass starts below the name of the app, so it never covers it */
     padding-bottom: 8px;
   }
 
@@ -857,17 +1128,20 @@ body:not(.signed-in) .brand {
     padding: 8px;
   }
 
-  .layout-split .form-column {
-    padding: 20px 32px 18px;
+  .pass-head {
+    padding: 38px 32px 8px;
   }
 
-  .form-column .eyebrow {
+  .pass-head .eyebrow {
     display: none;
   }
 
-  .form-column h1 {
-    margin-bottom: 8px;
+  .pass-head h1 {
     font-size: 1.5rem;
+  }
+
+  .pass-body {
+    padding-top: 12px;
   }
 
   .form-column .mb-3 {

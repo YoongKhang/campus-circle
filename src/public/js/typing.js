@@ -1,12 +1,14 @@
 'use strict';
 
 /*
-  The headline of the welcome page: "Be the first to know." and "Be the first to post."
-  Only the last word changes. It is deleted letter by letter, and the other one is typed.
+  The headline of two pages. Only its ending changes: it is deleted letter by letter, and the
+  other one is typed.
+    Welcome page: "Be the first to know." and "Be the first to post."
+    Log in page:  "See what you missed." and "See what they shared."
 
-  The words are in home.ejs, and app.css keeps enough space for the longer one, so
-  nothing on the page moves. Without this script, and for people who ask their device
-  for less motion, the headline stays "Be the first to know."
+  The words are in home.ejs and login.ejs, and app.css keeps enough space for the longer one,
+  so nothing on the page moves. Without this script, and for people who ask their device for
+  less motion, the headline stays as the first of the two.
 */
 (function () {
   const TYPE_MS = 190; // between two letters
@@ -27,6 +29,7 @@
 
   /** Adds or removes one letter, and decides what comes after it. */
   function step() {
+    if (!box.isConnected) return; // visitor-pages.js has shown another page: stop for good
     letters += deleting ? -1 : 1;
     text.textContent = words[current].slice(0, letters);
     if (letters === 0) {

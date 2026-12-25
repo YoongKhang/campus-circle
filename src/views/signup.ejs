@@ -2,11 +2,16 @@
 <div class="scene-block">
   <p class="headline">Join your campus.</p>
 </div>
+<% const failed = Object.keys(errors); %>
+<%# "pass-drop" makes the pass drop in and swing. Not after a mistake, so the message can be read at once. %>
+<div class="pass <%= failed.length > 0 ? '' : 'pass-drop' %>">
 <div class="form-column">
+<div class="pass-head">
 <p class="eyebrow">Join the circle</p>
 <h1>Create your account</h1>
+</div>
+<div class="pass-body">
 
-<% const failed = Object.keys(errors); %>
 <% if (failed.length > 0) { %>
   <div class="alert alert-danger" role="alert" tabindex="-1" autofocus>
     <%- include('partials/icon', { icon: 'alert' }) %>
@@ -43,4 +48,8 @@
 </form>
 <p>Already have an account? <a href="/login">Log in</a></p>
 </div>
+</div>
+</div>
+<script src="/js/pass.js" defer></script>
+<script src="/js/send-form.js" defer></script>
 <%- include('partials/footer') %>
