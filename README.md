@@ -119,7 +119,7 @@ The load test shows that Auto Scaling adds servers when many people use the app,
    $env:LOADTEST_PASSWORD = Read-Host "Test password"
    k6 run -e SITE=http://localhost:3000 -e SIZE=check --out csv=..\loadtest-results\check.csv.gz loadtest/feed.js
    ```
-   For the other sizes add the number of visitors, for example `-e SIZE=measure -e VISITORS=100`. Ctrl+C stops a test early, and k6 still shows its summary.
+   For the other sizes add the number of visitors, for example `-e SIZE=measure -e VISITORS=100`. With `-e LOGINS=300` another 300 people per minute log in, look at the feed and log out. Ctrl+C stops a test early, and k6 still shows its summary.
 3. Make the table with pages, errors, times and servers for each minute:
    ```powershell
    node loadtest/results.js ..\loadtest-results\check.csv.gz
@@ -131,6 +131,8 @@ The load test shows that Auto Scaling adds servers when many people use the app,
    ```
 
 A page counts as good only if its status and its content are right. The test fails if less than 99% of the pages are good, and stops by itself below 90%. In `check`, and in the last 5 steady minutes of `full`, 95% of the pages must also arrive within 1 second.
+
+Reading pages is light work: on AWS one server used only about 25% of its CPU (processor) for 300 visitors. Checking a password is slow on purpose, for safety, so log-ins are what makes the servers busy. That is why the 1-hour test uses both, `-e VISITORS=100 -e LOGINS=300`, like the start of a class. Node.js does its work on one of the two processors of a server, so a server is full at about 50% CPU.
 
 **On AWS** only the servers can reach the database. So add and remove the accounts on one of them, through Session Manager, and run k6 on the laptop with `SITE=http://<load balancer address>`:
 

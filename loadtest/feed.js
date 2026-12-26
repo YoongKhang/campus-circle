@@ -8,6 +8,9 @@
  *           measure  6 minutes, to find out how much the servers can handle
  *           full     60 minutes, to show Auto Scaling adding and removing servers
  * VISITORS  how many visitors at the same time. Needed for measure and full.
+ * LOGINS    how many people log in per minute, next to the visitors. Without it: none.
+ *           Checking a password is the hardest work for a server, so this raises the
+ *           processor use without much data, for example at the start of a class.
  *
  * The password comes from the environment variable LOADTEST_PASSWORD. The test
  * accounts must exist: see loadtest/accounts.js.
@@ -23,6 +26,8 @@ import { Rate, Trend } from 'k6/metrics';
 const ACCOUNTS = 20; // the same as in accounts.js
 const POSTS_ON_A_PAGE = 20; // PAGE_SIZE in src/models/page.js
 const MOST_VISITORS = 300; // protects against a typing mistake such as 1000
+const MOST_LOGINS = 600; // per minute
+const MOST_WAITING = 10; // log-ins at the same time. If the servers are too slow, k6 starts fewer
 const VISITORS_AFTERWARDS = 5;
 
 // Times in seconds. `timed` is the last piece of the steady part, where pages must be
@@ -48,6 +53,7 @@ const PASSWORD = __ENV.LOADTEST_PASSWORD;
 const SIZE = __ENV.SIZE || 'check';
 const size = SIZES[SIZE];
 const VISITORS = Number(__ENV.VISITORS || (SIZE === 'check' ? 5 : 0));
+const LOGINS = Number(__ENV.LOGINS || 0);
 
 if (!SITE) throw new Error('No address. Add for example: -e SITE=http://localhost:3000');
 if (!ALLOWED_SITES.some((site) => site.test(SITE))) {
@@ -57,6 +63,9 @@ if (!PASSWORD) throw new Error('No password. Set the environment variable LOADTE
 if (!size) throw new Error(`SIZE must be one of: ${Object.keys(SIZES).join(', ')}`);
 if (!Number.isInteger(VISITORS) || VISITORS < 1 || VISITORS > MOST_VISITORS) {
   throw new Error(`Add the number of visitors, from 1 to ${MOST_VISITORS}. For example: -e VISITORS=100`);
+}
+if (!Number.isInteger(LOGINS) || LOGINS < 0 || LOGINS > MOST_LOGINS) {
+  throw new Error(`LOGINS must be a number from 0 to ${MOST_LOGINS}. For example: -e LOGINS=300`);
 }
 
 // --- What k6 has to do ---------------------------------------------------------
@@ -72,6 +81,23 @@ const stages = [
 // nobody gets an error or has to log in again.
 if (size.afterwards) stages.push({ duration: seconds(size.afterwards), target: VISITORS_AFTERWARDS });
 
+const scenarios = { visitors: { executor: 'ramping-vus', startVUs: 0, stages } };
+if (LOGINS > 0) {
+  scenarios.logins = {
+    executor: 'ramping-arrival-rate',
+    exec: 'logIn',
+    startRate: 0,
+    timeUnit: '1m',
+    preAllocatedVUs: MOST_WAITING,
+    maxVUs: MOST_WAITING,
+    stages: [
+      { duration: seconds(size.start), target: LOGINS },
+      { duration: seconds(size.steady), target: LOGINS },
+      { duration: seconds(size.stop), target: 0 },
+    ],
+  };
+}
+
 const thresholds = {
   good_pages: [
     'rate>=0.99',
@@ -82,15 +108,17 @@ const thresholds = {
 if (size.timed) thresholds['page_time{part:timed}'] = ['p(95)<1000'];
 
 export const options = {
-  scenarios: { visitors: { executor: 'ramping-vus', startVUs: 0, stages } },
+  scenarios,
   thresholds,
   setupTimeout: '5m', // checking 20 passwords can take more than the usual minute
   systemTags: ['status', 'method', 'name'], // the others only make the raw data larger
 };
 
-// Our own measurements. results.js reads page_time with its tags from the raw data.
+// Our own measurements. results.js reads the two times with their tags from the raw data.
+// A log-in is slow on purpose, so it has its own time and is not counted as a page.
 const goodPages = new Rate('good_pages');
 const pageTime = new Trend('page_time', true);
+const loginTime = new Trend('login_time', true);
 
 // --- Logging in and out ----------------------------------------------------------
 
@@ -102,18 +130,29 @@ const pageTime = new Trend('page_time', true);
 export function setup() {
   const cookies = [];
   for (let n = 1; n <= ACCOUNTS; n += 1) {
-    const login = `loadtest_${String(n).padStart(2, '0')}`;
-    const res = http.post(`${SITE}/login`, { login, password: PASSWORD }, {
-      redirects: 0,
-      jar: new http.CookieJar(), // an empty one: a visitor who is logged in cannot log in again
-      tags: { name: 'login' },
-    });
-    const [cookie] = Object.values(res.cookies).flat();
-    if (res.status !== 302 || !cookie) throw new Error(whyNoLogin(res.status, login));
-    cookies.push(`${cookie.name}=${cookie.value}`);
+    const { res, login, cookie } = sendLogin(n);
+    if (!cookie) throw new Error(whyNoLogin(res.status, login));
+    cookies.push(cookie);
   }
   console.log(`${ACCOUNTS} accounts are logged in. Now the visitors start.`);
   return cookies; // k6 gives this to every visitor, and to teardown()
+}
+
+/** Logs in with one of the test accounts. There is a cookie only if that worked. */
+function sendLogin(n) {
+  const login = `loadtest_${String(n).padStart(2, '0')}`;
+  const res = http.post(`${SITE}/login`, { login, password: PASSWORD }, {
+    redirects: 0,
+    jar: new http.CookieJar(), // an empty one: a visitor who is logged in cannot log in again
+    tags: { name: 'login' },
+  });
+  const [cookie] = Object.values(res.cookies).flat();
+  const worked = res.status === 302 && cookie;
+  return { res, login, cookie: worked ? `${cookie.name}=${cookie.value}` : null };
+}
+
+function sendLogout(cookie) {
+  http.post(`${SITE}/logout`, null, { redirects: 0, headers: { cookie }, tags: { name: 'logout' } });
 }
 
 function whyNoLogin(status, login) {
@@ -126,9 +165,7 @@ function whyNoLogin(status, login) {
 
 /** Runs once at the end. Logging out deletes the logins from the database. */
 export function teardown(cookies) {
-  for (const cookie of cookies) {
-    http.post(`${SITE}/logout`, null, { redirects: 0, headers: { cookie }, tags: { name: 'logout' } });
-  }
+  cookies.forEach(sendLogout);
 }
 
 // --- One visitor -------------------------------------------------------------------
@@ -155,6 +192,16 @@ export default function (cookies) {
     }
   }
   sleep(1 + Math.random() * 2); // people look at a page before they click again
+}
+
+/** One person who logs in, sees the feed and logs out again. Only used with LOGINS. */
+export function logIn() {
+  const { res, cookie } = sendLogin(1 + (exec.scenario.iterationInTest % ACCOUNTS));
+  goodPages.add(Boolean(cookie));
+  loginTime.add(res.timings.duration, { part: partOfTest(), answer: cookie ? 'good' : problem(res) });
+  if (!cookie) return;
+  readFeed(cookie);
+  sendLogout(cookie); // deletes this login from the database
 }
 
 function readFeed(cookie) {

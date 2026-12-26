@@ -37,6 +37,7 @@ async function* readLines(file) {
 async function summarise(lines) {
   const minutes = new Map();
   const totals = { good: 0, bad: 0, problems: {} };
+  const logins = { times: [], timed: [] };
   const steady = { pages: 0, servers: {}, first: Infinity, last: -Infinity, timed: [] };
   let columns = null;
 
@@ -49,21 +50,24 @@ async function summarise(lines) {
       }
       continue;
     }
-    // k6 writes about ten lines for each page. Only these two kinds matter here.
+    // k6 writes about ten lines for each page. Only these three kinds matter here.
     const isPage = line.startsWith('page_time,');
-    if (!isPage && !line.startsWith('vus,')) continue;
+    const isLogin = line.startsWith('login_time,');
+    if (!isPage && !isLogin && !line.startsWith('vus,')) continue;
 
     const fields = line.split(',');
     const second = Number(fields[columns.time]);
     const value = Number(fields[columns.value]);
-    if (!isPage && value === 0) continue; // no visitors yet: the accounts are still logging in
+    if (!isPage && !isLogin && value === 0) continue; // no visitors yet: the accounts are still logging in
     const start = Math.floor(second / 60) * 60;
     if (!minutes.has(start)) {
-      minutes.set(start, { start, visitors: 0, pages: 0, likes: 0, bad: 0, times: [], servers: {} });
+      minutes.set(start, {
+        start, visitors: 0, pages: 0, likes: 0, logins: 0, bad: 0, times: [], servers: {},
+      });
     }
     const minute = minutes.get(start);
 
-    if (!isPage) {
+    if (!isPage && !isLogin) {
       minute.visitors = Math.max(minute.visitors, value);
       continue;
     }
@@ -72,7 +76,6 @@ async function summarise(lines) {
     const server = tags.get('server');
     const answer = tags.get('answer');
     const isLike = tags.get('page') === 'like';
-    minute.times.push(value);
 
     if (answer === 'good') {
       totals.good += 1;
@@ -81,6 +84,15 @@ async function summarise(lines) {
       totals.problems[answer] = (totals.problems[answer] || 0) + 1;
       minute.bad += 1;
     }
+
+    // A log-in is slow on purpose, so its time is kept apart from the times of the pages.
+    if (isLogin) {
+      minute.logins += 1;
+      logins.times.push(value);
+      if (tags.get('part') === 'timed') logins.timed.push(value);
+      continue;
+    }
+    minute.times.push(value);
 
     // A like is answered with a redirect, which does not say which server sent it.
     if (isLike) minute.likes += 1;
@@ -99,7 +111,7 @@ async function summarise(lines) {
       if (tags.get('part') === 'timed') steady.timed.push(value);
     }
   }
-  return { minutes: [...minutes.values()].sort((a, b) => a.start - b.start), totals, steady };
+  return { minutes: [...minutes.values()].sort((a, b) => a.start - b.start), totals, steady, logins };
 }
 
 /**
@@ -123,17 +135,22 @@ function clock(second) {
   return new Date(second * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
 
-function report({ minutes, totals, steady }) {
+function report({ minutes, totals, steady, logins }) {
   // Servers in the order in which they first answered. "none" is not a server.
   const names = [...new Set(minutes.flatMap((minute) => Object.keys(minute.servers)))];
   const servers = names.filter((name) => name !== 'none');
   const columns = [...servers, ...(names.includes('none') ? ['none'] : [])];
   const short = (name) => (name === 'none' ? 'No name' : `S${servers.indexOf(name) + 1}`);
 
+  const hasLogins = logins.times.length > 0; // most tests have none, so they get no column
   const rows = [
-    ['Time', 'Visitors', 'Pages', 'Likes', 'Not good', '95% within', ...columns.map(short)],
+    [
+      'Time', 'Visitors', 'Pages', 'Likes', ...(hasLogins ? ['Log-ins'] : []), 'Not good',
+      '95% within', ...columns.map(short),
+    ],
     ...minutes.map((minute) => [
-      clock(minute.start), minute.visitors, minute.pages, minute.likes, minute.bad,
+      clock(minute.start), minute.visitors, minute.pages, minute.likes,
+      ...(hasLogins ? [minute.logins] : []), minute.bad,
       ms(within95(minute.times)), ...columns.map((name) => minute.servers[name] || 0),
     ]),
   ].map((row) => row.map(String));
@@ -147,6 +164,10 @@ function report({ minutes, totals, steady }) {
     const length = steady.last - steady.first + 1; // +1: the first second counts too
     lines.push(`Steady part: ${(steady.pages / length).toFixed(1)} pages a second`);
     if (steady.timed.length > 0) lines.push(`Timed part: 95% within ${ms(within95(steady.timed))}`);
+  }
+  if (hasLogins) {
+    const timed = logins.timed.length > 0 ? `, in the timed part ${ms(within95(logins.timed))}` : '';
+    lines.push(`Log-ins: ${logins.times.length}, 95% within ${ms(within95(logins.times))}${timed}`);
   }
   lines.push('', 'Servers, with their pages in the steady part:');
   for (const name of columns) {

@@ -46,6 +46,28 @@ test('counts pages, visitors and servers for each minute', async (t) => {
   assert.deepEqual(minutes.map((m) => [m.visitors, m.pages, m.likes, m.bad]), [[3, 2, 1, 0], [5, 1, 0, 0]]);
 });
 
+test('keeps log-ins apart from pages, and shows them only if there were any', async (t) => {
+  const login = (second, ms, { answer = 'good', part = 'steady' } = {}) =>
+    `login_time,${START + second},${ms},,,,answer=${answer}&part=${part},`;
+  const summary = await summarise(readLines(save(t, [
+    HEADER,
+    page(1, 100),
+    login(2, 900),
+    login(3, 900, { answer: 'status-500' }),
+    login(4, 400, { part: 'timed' }),
+  ])));
+  const [minute] = summary.minutes;
+  assert.deepEqual([minute.pages, minute.logins, minute.bad], [1, 3, 1]);
+  assert.deepEqual(minute.times, [100]); // a slow log-in must not make the pages look slow
+  assert.deepEqual(summary.totals, { good: 3, bad: 1, problems: { 'status-500': 1 } });
+
+  const text = report(summary);
+  assert.match(text, /Likes {2}Log-ins {2}Not good/);
+  assert.match(text, /Log-ins: 3, 95% within 900 ms, in the timed part 400 ms/);
+  const without = report(await summarise(readLines(save(t, [HEADER, page(1, 100)]))));
+  assert.doesNotMatch(without, /Log-ins/);
+});
+
 test('counts every kind of bad answer', async (t) => {
   const file = save(t, [
     HEADER,
