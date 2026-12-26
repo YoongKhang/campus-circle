@@ -1901,7 +1901,9 @@ button.post-action:hover {
 
 @media (min-width: 1200px) {
   .site-footer {
-    width: min(1280px, calc(100% - 56px)); /* as wide as the panel, to be centred below it */
+    width: min(1600px, 100%); /* as wide as the panel, to be centred below it */
+    margin-right: auto;
+    margin-left: auto;
   }
 }
 
@@ -3755,17 +3757,23 @@ button.post-action:hover {
   scroll-margin-top: 100px;
 }
 
+/* An error page has no title bar, so its card needs its own space at the top. */
+.signed-in.layout-column main > .card:first-child {
+  margin-top: 32px;
+}
+
 /* 16. Wider laptops: the sheet fills the page and the content uses two columns ------- */
 @media (min-width: 1200px) {
   .signed-in {
+    padding-right: 28px; /* the same space as between the menu and the sheet */
     padding-left: 120px;
   }
 
+  /* On a very wide screen the sheet stops at 1600px, in the middle, so that lines stay short enough. */
   .signed-in.layout-column main {
-    width: min(1280px, calc(100% - 56px));
-    margin: 24px auto 24px 0;
+    width: min(1600px, 100%);
+    margin: 24px auto;
     padding: 0 36px 36px;
-    margin-left: 0;
   }
 
   .signed-in.layout-column main > h1 {
@@ -3793,11 +3801,12 @@ button.post-action:hover {
     align-items: start;
   }
 
-  .signed-in.layout-column main:has(.composer) > *,
-  .signed-in.layout-column main:has(.notification) > *,
-  .signed-in.layout-column main:has(.profile-card) > *,
-  .signed-in.layout-column main:has(.people-list) > *,
-  .signed-in.layout-column main:has(.discussion) > * {
+  /* Not the h1: its negative margins make it as wide as the sheet. */
+  .signed-in.layout-column main:has(.composer) > :not(h1),
+  .signed-in.layout-column main:has(.notification) > :not(h1),
+  .signed-in.layout-column main:has(.profile-card) > :not(h1),
+  .signed-in.layout-column main:has(.people-list) > :not(h1),
+  .signed-in.layout-column main:has(.discussion) > :not(h1) {
     max-width: none;
     margin-right: 0;
     margin-left: 0;
