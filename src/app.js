@@ -9,6 +9,7 @@ const { loadUser } = require('./middleware/auth');
 const { sameOrigin } = require('./middleware/same-origin');
 const { requestLog } = require('./middleware/request-log');
 const { notFound, handleError } = require('./middleware/errors');
+const { renderPage } = require('./page-maker');
 const { formatTime } = require('./format-time');
 const { canDelete } = require('./permissions');
 const { findRestrictedWords } = require('./restricted-words');
@@ -34,6 +35,8 @@ function createApp(config) {
   // for every request made the feed at least six times slower. On a laptop they are
   // read every time, so a changed .ejs file shows after a refresh.
   app.set('view cache', config.source === 'ssm');
+  // Also only on AWS: find each part of a page once, not again for every request.
+  if (config.source === 'ssm') app.engine('ejs', renderPage);
 
   // Values every page can use.
   app.locals.appName = 'Campus Circle';

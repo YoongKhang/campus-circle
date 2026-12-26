@@ -52,6 +52,7 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `src/middleware/session.js` | Login sessions stored in MySQL, and the clean-up of expired ones |
 | `src/middleware/auth.js` | Finds the current user; `requireLogin` and `requireAdmin` |
 | `src/middleware/same-origin.js` | Blocks forms sent from other websites |
+| `src/page-maker.js` | Makes the HTML of the pages on AWS, and finds each part of a page only once |
 | `src/format-time.js` | Shows saved UTC times in Malaysia time |
 | `src/return-to.js` | Addresses of the pages that show posts. Like, Delete and "Keep post" return only to one of these, never to another website |
 | `src/permissions.js` | Who may delete a post or comment (its writer and admins), and as which of the two |
