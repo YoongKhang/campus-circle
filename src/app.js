@@ -10,6 +10,7 @@ const { sameOrigin } = require('./middleware/same-origin');
 const { requestLog } = require('./middleware/request-log');
 const { notFound, handleError } = require('./middleware/errors');
 const { renderPage } = require('./page-maker');
+const { compressedFiles } = require('./compressed-files');
 const { formatTime } = require('./format-time');
 const { canDelete } = require('./permissions');
 const { findRestrictedWords } = require('./restricted-words');
@@ -53,6 +54,8 @@ function createApp(config) {
   // loading them must not query the database.
   // Files in vendor/ have their version in the name, so browsers may keep them.
   const publicDir = path.join(__dirname, 'public');
+  // Only on AWS: text files compressed, from memory. What it does not send, the lines below do.
+  if (config.source === 'ssm') app.use(compressedFiles(publicDir));
   app.use('/vendor', express.static(path.join(publicDir, 'vendor'), { maxAge: '30d', immutable: true }));
   app.use(express.static(publicDir));
 
