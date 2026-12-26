@@ -1,6 +1,6 @@
 <%- include('partials/header') %>
 <%# Not deferred, and before everything else: it decides how the page appears %>
-<script src="/js/arrive.js"></script>
+<script src="<%= file('/js/arrive.js') %>"></script>
 <h1>Hi, <%= currentUser.username %></h1>
 
 <% if (isFirstPage) { %>
@@ -51,6 +51,6 @@
 <% } %>
 
 <%- include('partials/pages', { page, address: '/feed', what: 'posts' }) %>
-<script src="/js/upload.js"></script>
-<script src="/js/compose.js" defer></script>
+<script src="<%= file('/js/upload.js') %>"></script>
+<script src="<%= file('/js/compose.js') %>" defer></script>
 <%- include('partials/footer') %>

@@ -54,6 +54,7 @@ Demo logins after seeding (same password for all, printed by `db:seed`):
 | `src/middleware/same-origin.js` | Blocks forms sent from other websites |
 | `src/page-maker.js` | Makes the HTML of the pages on AWS, and finds each part of a page only once |
 | `src/compressed-files.js` | Sends the `.css`, `.js` and `.svg` files compressed with gzip on AWS. They are compressed once, when the app starts |
+| `src/file-versions.js` | How long browsers may keep our files, and the versions in the addresses, such as `app.css?v=1a2b3c4d` on AWS. In a page, write `<%= file('/css/app.css') %>`. Give a changed picture a new name, because browsers keep pictures for an hour |
 | `src/format-time.js` | Shows saved UTC times in Malaysia time |
 | `src/return-to.js` | Addresses of the pages that show posts. Like, Delete and "Keep post" return only to one of these, never to another website |
 | `src/permissions.js` | Who may delete a post or comment (its writer and admins), and as which of the two |

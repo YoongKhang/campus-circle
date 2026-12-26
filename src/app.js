@@ -11,6 +11,7 @@ const { requestLog } = require('./middleware/request-log');
 const { notFound, handleError } = require('./middleware/errors');
 const { renderPage } = require('./page-maker');
 const { compressedFiles } = require('./compressed-files');
+const { fileVersions } = require('./file-versions');
 const { formatTime } = require('./format-time');
 const { canDelete } = require('./permissions');
 const { findRestrictedWords } = require('./restricted-words');
@@ -52,11 +53,12 @@ function createApp(config) {
 
   // Stylesheets, the font and the icon come before sessions for the same reason:
   // loading them must not query the database.
-  // Files in vendor/ have their version in the name, so browsers may keep them.
   const publicDir = path.join(__dirname, 'public');
-  // Only on AWS: text files compressed, from memory. What it does not send, the lines below do.
+  const { file, cacheTime } = fileVersions(publicDir, { onAws: config.source === 'ssm' });
+  app.locals.file = file; // the pages use it for the addresses of our .css and .js files
+  app.use(cacheTime); // how long browsers may keep a file. It must come before the lines that send one
+  // Only on AWS: text files compressed, from memory. What it does not send, the next line does.
   if (config.source === 'ssm') app.use(compressedFiles(publicDir));
-  app.use('/vendor', express.static(path.join(publicDir, 'vendor'), { maxAge: '30d', immutable: true }));
   app.use(express.static(publicDir));
 
   // After health checks and static files, so that those are not logged.

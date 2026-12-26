@@ -16,11 +16,6 @@ const { createHash } = require('crypto');
 
 const TEXT_FILES = new Set(['.css', '.js', '.svg']);
 
-/** The same times as in app.js for the normal files (test/compressed-files.test.js compares them). */
-function keepTime(address) {
-  return address.startsWith('/vendor/') ? 'public, max-age=2592000, immutable' : 'public, max-age=0';
-}
-
 function compressAll(folder) {
   const files = new Map(); // the address, such as /css/app.css -> the compressed file
   for (const name of fs.readdirSync(folder, { recursive: true })) {
@@ -48,11 +43,7 @@ function compressedFiles(folder) {
     res.vary('Accept-Encoding');
     if (!req.acceptsEncodings('gzip')) return next(); // express.static sends the normal copy
 
-    res.set({
-      'Content-Encoding': 'gzip',
-      'Cache-Control': keepTime(req.path),
-      ETag: file.etag,
-    });
+    res.set({ 'Content-Encoding': 'gzip', ETag: file.etag });
     // send() also answers HEAD, and 304 (not changed) when the browser has this ETag.
     res.type(file.type).send(file.body);
   };

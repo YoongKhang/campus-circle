@@ -20,6 +20,7 @@ async function startApp(t, views = path.join(__dirname, '..', 'src', 'views')) {
   app.set('view engine', 'ejs');
   app.set('views', views);
   Object.assign(app.locals, { appName: 'Campus Circle', servedBy: 'test' });
+  app.locals.file = (address) => address; // the header needs it, and app.js is not used here
   app.use(requestLog);
   app.use(express.urlencoded({ extended: false, limit: '1kb' }));
   app.all('/bug', async () => { throw databaseError('ER_DUP_ENTRY'); });

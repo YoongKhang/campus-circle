@@ -19,15 +19,15 @@
   <%# preload fetches the font early, so the text does not change shape after the page appears %>
   <link rel="preload" href="/vendor/space-grotesk-5.3.1.woff2" as="font" type="font/woff2" crossorigin>
   <link href="/vendor/bootstrap-5.3.3.min.css" rel="stylesheet">
-  <link href="/css/app.css" rel="stylesheet">
+  <link href="<%= file('/css/app.css') %>" rel="stylesheet">
   <%# Not deferred: it must be ready before anyone can click a button it guards %>
-  <% if (user) { %><script src="/js/like.js"></script><% } %>
+  <% if (user) { %><script src="<%= file('/js/like.js') %>"></script><% } %>
   <%# The welcome, log in and sign up pages: a few students walk across the picture, and they
       keep walking when a link opens another one of these three pages %>
   <% if (pageLayout !== 'column') { %>
-    <script src="/js/campus-life.js" defer></script>
-    <script src="/js/visitor-pages.js" defer></script>
-    <script src="/js/welcome.js" defer></script>
+    <script src="<%= file('/js/campus-life.js') %>" defer></script>
+    <script src="<%= file('/js/visitor-pages.js') %>" defer></script>
+    <script src="<%= file('/js/welcome.js') %>" defer></script>
   <% } %>
 </head>
 <body class="layout-<%= pageLayout %> <%= user ? 'signed-in' : '' %>">
